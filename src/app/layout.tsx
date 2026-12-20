@@ -18,6 +18,12 @@ export const metadata: Metadata = {
   title: 'FIND ME — Crowd & Emergency Private Group Chat',
   description:
     'No-signup crowd & emergency coordination system. Add your group phone numbers, set a 4–6 digit PIN, and reconnect from any phone instantly.',
+  applicationName: 'FIND ME',
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: 'default',
+    title: 'FIND ME',
+  },
 };
 
 export const viewport: Viewport = {

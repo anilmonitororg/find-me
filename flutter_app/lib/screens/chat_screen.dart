@@ -382,21 +382,37 @@ class _ChatScreenState extends State<ChatScreen> {
           },
           icon: const Icon(Icons.arrow_back),
         ),
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+        title: Row(
           children: [
-            Text(
-              widget.session.group.title,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(8),
+              child: Image.asset(
+                'assets/images/logo.png',
+                width: 30,
+                height: 30,
+                fit: BoxFit.contain,
+              ),
             ),
-            Text(
-              '$onlineCount / ${_members.length} Active • ${_serverlessMode ? "Live Sync" : (_connected ? "Live" : "Connecting...")}',
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-                color: _connected ? const Color(0xFF059669) : const Color(0xFFD97706),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    widget.session.group.title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+                  ),
+                  Text(
+                    '$onlineCount / ${_members.length} Active • ${_serverlessMode ? "Live Sync" : (_connected ? "Live" : "Connecting...")}',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: _connected ? const Color(0xFF059669) : const Color(0xFFD97706),
+                    ),
+                  ),
+                ],
               ),
             ),
           ],

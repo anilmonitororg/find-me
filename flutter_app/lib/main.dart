@@ -114,8 +114,17 @@ class _FindMeAppState extends State<FindMeApp> {
         colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF0D9488)),
       ),
       home: _restoring
-          ? const Scaffold(
-              body: Center(child: CircularProgressIndicator()),
+          ? Scaffold(
+              body: Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Image.asset('assets/images/logo.png', width: 72, height: 72),
+                    const SizedBox(height: 16),
+                    const CircularProgressIndicator(),
+                  ],
+                ),
+              ),
             )
           : _session != null
               ? ChatScreen(

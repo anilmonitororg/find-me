@@ -222,7 +222,6 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     return Scaffold(
       backgroundColor: const Color(0xFFF4F7F8),
       appBar: AppBar(
@@ -231,14 +230,14 @@ class _HomeScreenState extends State<HomeScreen> {
         elevation: 0.5,
         title: Row(
           children: [
-            Container(
-              height: 34,
-              width: 34,
-              decoration: BoxDecoration(
-                color: theme.colorScheme.primary,
-                borderRadius: BorderRadius.circular(10),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(9),
+              child: Image.asset(
+                'assets/images/logo.png',
+                width: 34,
+                height: 34,
+                fit: BoxFit.contain,
               ),
-              child: const Icon(Icons.explore, color: Colors.white, size: 20),
             ),
             const SizedBox(width: 10),
             const Text(

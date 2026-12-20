@@ -22,6 +22,7 @@ import {
   WifiOff,
   X,
 } from 'lucide-react';
+import BrandLogo from './BrandLogo';
 import type { ChatMessage, ChatSessionState, MemberInfo } from '@/types/findme';
 
 interface ChatRoomProps {
@@ -710,6 +711,8 @@ export default function ChatRoom({ session, onExit, onCreateNewAfterDelete }: Ch
               <LogOut className="h-4 w-4" />
               <span className="hidden sm:inline">Exit</span>
             </button>
+
+            <BrandLogo size={34} className="hidden xs:block drop-shadow-2xs" />
 
             <div className="min-w-0">
               <div className="flex items-center gap-2">

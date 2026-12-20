@@ -6,7 +6,6 @@ import {
   AlertCircle,
   ArrowRight,
   CheckCircle2,
-  Compass,
   Crown,
   Eye,
   EyeOff,
@@ -23,6 +22,7 @@ import {
   Users,
 } from 'lucide-react';
 import ChatRoom from './ChatRoom';
+import BrandLogo from './BrandLogo';
 import type { ChatSessionState } from '@/types/findme';
 
 interface MemberDraftRow {
@@ -291,9 +291,7 @@ export default function PublicApp() {
       <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/85 backdrop-blur-md">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
-            <div className="h-10 w-10 rounded-xl bg-teal-600 text-white flex items-center justify-center shadow-sm">
-              <Compass className="h-5 w-5" />
-            </div>
+            <BrandLogo size={40} className="drop-shadow-xs" />
             <div>
               <div className="flex items-center gap-2">
                 <span className="text-lg font-extrabold tracking-tight text-slate-900">
@@ -841,7 +839,10 @@ export default function PublicApp() {
 
       <footer className="border-t border-slate-200 bg-white/80 py-5 px-4 sm:px-6 text-xs text-slate-500">
         <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
-          <p>FIND ME — Real-time crowd coordination powered by Next.js, MongoDB &amp; Socket.IO</p>
+          <div className="flex items-center gap-2">
+            <BrandLogo size={22} />
+            <p>FIND ME — Real-time crowd coordination powered by Next.js, MongoDB &amp; Socket.IO</p>
+          </div>
           <Link href="/admin" className="font-semibold text-slate-700 hover:text-teal-700">
             Super Admin Login →
           </Link>

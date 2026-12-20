@@ -26,12 +26,12 @@ import {
   Search,
   Send,
   Settings,
-  Shield,
   Trash2,
   Users,
   Wifi,
   X,
 } from 'lucide-react';
+import BrandLogo from './BrandLogo';
 import type {
   AdminDashboardPayload,
   AdminGroupSummary,
@@ -477,11 +477,9 @@ export default function AdminDashboard() {
 
           <div className="rounded-3xl bg-slate-900 border border-slate-800 shadow-2xl p-6 sm:p-8 space-y-6">
             <div className="flex items-center gap-3">
-              <div className="h-12 w-12 rounded-2xl bg-teal-500/15 border border-teal-500/30 text-teal-400 flex items-center justify-center">
-                <Shield className="h-6 w-6" />
-              </div>
+              <BrandLogo size={46} className="drop-shadow-sm" />
               <div>
-                <h1 className="text-xl font-extrabold text-white">Super Admin Login</h1>
+                <h1 className="text-xl font-extrabold text-white">FIND ME Super Admin</h1>
                 <p className="text-xs text-slate-400 mt-0.5">
                   Authorized administrators only. Public users do not need login.
                 </p>
@@ -584,9 +582,7 @@ export default function AdminDashboard() {
       <div className="flex flex-col h-full bg-slate-900 text-slate-200">
         <div className="p-5 border-b border-slate-800 flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <div className="h-9 w-9 rounded-xl bg-teal-500/20 border border-teal-500/30 text-teal-400 flex items-center justify-center">
-              <Shield className="h-5 w-5" />
-            </div>
+            <BrandLogo size={36} />
             <div>
               <div className="text-sm font-extrabold text-white tracking-tight">FIND ME</div>
               <div className="text-[11px] font-medium text-teal-400">Super Admin</div>

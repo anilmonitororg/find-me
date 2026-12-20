@@ -1,11 +1,11 @@
 {
-    "name": "find_me_app",
-    "short_name": "find_me_app",
+    "name": "FIND ME",
+    "short_name": "FIND ME",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#F8FAFC",
+    "theme_color": "#0D9488",
+    "description": "FIND ME — Private group chat and crowd reconnect.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [
