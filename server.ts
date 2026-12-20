@@ -4,6 +4,7 @@ import { Server as SocketIOServer } from 'socket.io';
 import { connectDB, disconnectDB } from './src/lib/mongodb';
 import {
   ADMIN_COOKIE_NAME,
+  checkRateLimit,
   parseCookies,
   verifyToken,
   type AdminTokenPayload,
@@ -149,13 +150,24 @@ async function startServer() {
     socket.on(
       'message:send',
       async (
-        data: { content?: string } | undefined,
+        data: { content?: string; imageUrl?: string | null } | undefined,
         ack?: (res: { ok: boolean; message?: unknown; error?: string }) => void
       ) => {
         try {
+          if (
+            !checkRateLimit(`socket-msg:${group.id}:${member.id}`, {
+              windowMs: 15_000,
+              max: 25,
+            })
+          ) {
+            ack?.({ ok: false, error: 'You are sending messages too quickly. Please wait a moment.' });
+            return;
+          }
+
           const text = typeof data?.content === 'string' ? data.content.trim() : '';
-          if (!text) {
-            ack?.({ ok: false, error: 'Message cannot be empty.' });
+          const imageUrl = typeof data?.imageUrl === 'string' ? data.imageUrl.trim() : null;
+          if (!text && !imageUrl) {
+            ack?.({ ok: false, error: 'Please type a message or attach a photo.' });
             return;
           }
 
@@ -165,17 +177,20 @@ async function startServer() {
             senderName: member.name,
             senderPhone: member.phone,
             content: text,
+            imageUrl,
             isSystem: false,
           });
 
           if (!result.ok) {
-            socket.emit('chat:deleted', {
-              groupId: group.id,
-              reason: 'deleted',
-              message: 'This chat was deleted and is now closed.',
-            });
+            if (result.statusCode === 404) {
+              socket.emit('chat:deleted', {
+                groupId: group.id,
+                reason: 'deleted',
+                message: 'This chat was deleted and is now closed.',
+              });
+              socket.disconnect(true);
+            }
             ack?.({ ok: false, error: result.message });
-            socket.disconnect(true);
             return;
           }
 
@@ -189,6 +204,14 @@ async function startServer() {
     );
 
     socket.on('typing:start', () => {
+      if (
+        !checkRateLimit(`socket-typing:${socket.id}`, {
+          windowMs: 10_000,
+          max: 25,
+        })
+      ) {
+        return;
+      }
       socket.to(room).emit('typing:update', {
         memberId: member.id,
         name: member.name,

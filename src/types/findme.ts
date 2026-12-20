@@ -5,6 +5,7 @@ export interface GroupInfo {
   meetingNote: string;
   pinLength: number;
   usesIndividualPins?: boolean;
+  sharedPin?: string;
   creatorName: string;
   creatorPhone: string;
   status: 'active' | 'deleted';
@@ -22,6 +23,7 @@ export interface MemberInfo {
   name: string;
   phone: string;
   phoneNorm: string;
+  memberPin?: string;
   isCreator: boolean;
   addedAt: number;
   lastSeenAt: number | null;
@@ -36,6 +38,7 @@ export interface ChatMessage {
   senderPhone: string;
   isSystem: boolean;
   content: string;
+  imageUrl?: string | null;
   createdAt: number;
 }
 

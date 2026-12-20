@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { softDeleteGroup } from '@/lib/models';
 import { closeGroupSockets, notifyAdminRefresh } from '@/lib/presence';
-import { requireMemberSession } from '@/lib/routeAuth';
+import { enforceRateLimit, requireMemberSession } from '@/lib/routeAuth';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -11,6 +11,12 @@ export async function DELETE(req: NextRequest) {
   if (!auth.ok) return auth.response;
 
   const { group, member } = auth.sessionData;
+  const limited = enforceRateLimit(req, 'delete-group', {
+    windowMs: 5 * 60 * 1000,
+    max: 15,
+    keySuffix: member.id,
+  });
+  if (limited) return limited;
   let reason = 'Deleted by group creator';
   try {
     const body = (await req.json()) as { reason?: string } | null;

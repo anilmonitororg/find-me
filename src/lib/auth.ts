@@ -25,6 +25,14 @@ export interface CreatorRestoreTokenPayload {
   exp: number;
 }
 
+export interface CreatorExportTokenPayload {
+  role: 'creator_export';
+  groupId: string;
+  memberId: string;
+  iat: number;
+  exp: number;
+}
+
 /**
  * Normalize a phone number into a canonical 10-digit string for matching.
  * Supports 10-digit numbers, leading 0 (e.g. 09876543210), and +91/91 prefixes.
@@ -53,9 +61,44 @@ export function isValidPin(pin: unknown): boolean {
   return /^\d{4}$/.test(String(pin).trim());
 }
 
+export function countWords(value: string): number {
+  const trimmed = value.trim();
+  if (!trimmed) return 0;
+  return trimmed.split(/\s+/).length;
+}
+
 export function cleanText(value: unknown, maxLen = 120): string {
   if (typeof value !== 'string') return '';
   return value.trim().replace(/\s+/g, ' ').slice(0, maxLen);
+}
+
+function deriveAesKey(secret: string): Buffer {
+  return crypto.createHash('sha256').update(String(secret)).digest();
+}
+
+export function encryptPin(pin: string, secret: string): string {
+  const key = deriveAesKey(secret);
+  const iv = crypto.randomBytes(12);
+  const cipher = crypto.createCipheriv('aes-256-gcm', key, iv);
+  const encrypted = Buffer.concat([cipher.update(String(pin).trim(), 'utf8'), cipher.final()]);
+  const tag = cipher.getAuthTag();
+  return `v1:${iv.toString('hex')}:${tag.toString('hex')}:${encrypted.toString('hex')}`;
+}
+
+export function decryptPin(stored: string | undefined | null, secret: string): string | null {
+  if (!stored || typeof stored !== 'string' || !stored.startsWith('v1:')) return null;
+  const parts = stored.split(':');
+  if (parts.length !== 4) return null;
+  try {
+    const iv = Buffer.from(parts[1], 'hex');
+    const tag = Buffer.from(parts[2], 'hex');
+    const data = Buffer.from(parts[3], 'hex');
+    const decipher = crypto.createDecipheriv('aes-256-gcm', deriveAesKey(secret), iv);
+    decipher.setAuthTag(tag);
+    return Buffer.concat([decipher.update(data), decipher.final()]).toString('utf8');
+  } catch {
+    return null;
+  }
 }
 
 export function hashSecret(secret: string): string {
@@ -80,7 +123,8 @@ export function signToken(
   payload:
     | Omit<MemberTokenPayload, 'iat' | 'exp'>
     | Omit<AdminTokenPayload, 'iat' | 'exp'>
-    | Omit<CreatorRestoreTokenPayload, 'iat' | 'exp'>,
+    | Omit<CreatorRestoreTokenPayload, 'iat' | 'exp'>
+    | Omit<CreatorExportTokenPayload, 'iat' | 'exp'>,
   secret: string,
   ttlMs = 1000 * 60 * 60 * 24 * 7
 ): string {
@@ -95,7 +139,11 @@ export function signToken(
 }
 
 export function verifyToken<
-  T extends MemberTokenPayload | AdminTokenPayload | CreatorRestoreTokenPayload,
+  T extends
+    | MemberTokenPayload
+    | AdminTokenPayload
+    | CreatorRestoreTokenPayload
+    | CreatorExportTokenPayload,
 >(
   token: string | undefined | null,
   secret: string

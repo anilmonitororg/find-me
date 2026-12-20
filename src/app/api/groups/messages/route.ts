@@ -4,7 +4,7 @@ import {
   getGroupUpdatesAfter,
 } from '@/lib/models';
 import { emitToGroup, notifyAdminRefresh } from '@/lib/presence';
-import { requireMemberSession } from '@/lib/routeAuth';
+import { enforceRateLimit, requireMemberSession } from '@/lib/routeAuth';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -12,6 +12,13 @@ export const dynamic = 'force-dynamic';
 export async function GET(req: NextRequest) {
   const auth = await requireMemberSession(req);
   if (!auth.ok) return auth.response;
+
+  const limited = enforceRateLimit(req, 'messages-poll', {
+    windowMs: 60_000,
+    max: 120,
+    keySuffix: auth.sessionData.member.id,
+  });
+  if (limited) return limited;
 
   const afterRaw = req.nextUrl.searchParams.get('after');
   const afterTs = afterRaw ? Number(afterRaw) : 0;
@@ -46,11 +53,23 @@ export async function POST(req: NextRequest) {
   if (!auth.ok) return auth.response;
 
   const { group, member } = auth.sessionData;
-  const body = (await req.json()) as { content?: string };
-  const text = typeof body?.content === 'string' ? body.content.trim() : '';
+  const limited = enforceRateLimit(req, 'messages-send', {
+    windowMs: 60_000,
+    max: 40,
+    keySuffix: member.id,
+    message: 'Sending messages too fast. Please wait a moment.',
+  });
+  if (limited) return limited;
 
-  if (!text) {
-    return NextResponse.json({ ok: false, message: 'Message cannot be empty.' }, { status: 400 });
+  const body = (await req.json()) as { content?: string; imageUrl?: string | null };
+  const text = typeof body?.content === 'string' ? body.content.trim() : '';
+  const imageUrl = typeof body?.imageUrl === 'string' ? body.imageUrl.trim() : null;
+
+  if (!text && !imageUrl) {
+    return NextResponse.json(
+      { ok: false, message: 'Please type a message or attach a photo.' },
+      { status: 400 }
+    );
   }
 
   const result = await addMessageRecord({
@@ -59,18 +78,19 @@ export async function POST(req: NextRequest) {
     senderName: member.name,
     senderPhone: member.phone,
     content: text,
+    imageUrl,
     isSystem: false,
   });
 
   if (!result.ok) {
+    const status = result.statusCode || 400;
     return NextResponse.json(
       {
         ok: false,
-        code: 'NO_RECORD_FOUND',
-        suggestCreate: true,
+        ...(status === 404 ? { code: 'NO_RECORD_FOUND', suggestCreate: true } : {}),
         message: result.message,
       },
-      { status: 404 }
+      { status }
     );
   }
 

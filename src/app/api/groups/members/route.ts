@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { addMemberToGroup, attachOnlineStatus } from '@/lib/models';
 import { emitToGroup, notifyAdminRefresh } from '@/lib/presence';
-import { requireMemberSession } from '@/lib/routeAuth';
+import { enforceRateLimit, requireMemberSession } from '@/lib/routeAuth';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -11,6 +11,12 @@ export async function POST(req: NextRequest) {
   if (!auth.ok) return auth.response;
 
   const { group, member } = auth.sessionData;
+  const limited = enforceRateLimit(req, 'add-member', {
+    windowMs: 5 * 60 * 1000,
+    max: 40,
+    keySuffix: member.id,
+  });
+  if (limited) return limited;
   const body = (await req.json()) as { name?: string; phone?: string; pin?: string };
 
   const result = await addMemberToGroup({

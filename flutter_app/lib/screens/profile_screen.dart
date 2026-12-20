@@ -11,6 +11,7 @@ class ProfileScreen extends StatelessWidget {
     this.memberCount,
     this.onExitChat,
     this.onDeleteChat,
+    this.onDownloadChat,
   });
 
   final ChatSession? session;
@@ -18,6 +19,7 @@ class ProfileScreen extends StatelessWidget {
   final int? memberCount;
   final VoidCallback? onExitChat;
   final VoidCallback? onDeleteChat;
+  final VoidCallback? onDownloadChat;
 
   static const String supportEmail = 'anilarangi6@gmail.com';
 
@@ -238,29 +240,42 @@ class ProfileScreen extends StatelessWidget {
           const SizedBox(height: 10),
           _infoRow('Group', grp.title),
           const SizedBox(height: 6),
-          _infoRow('Group Code', grp.code),
+          _infoRow('Group ID', grp.code),
           const SizedBox(height: 6),
           _infoRow('Active Now', '$activeNow / $totalMembers online'),
           const SizedBox(height: 6),
           _infoRow('PIN Length', '${grp.pinLength} digits'),
+          if (me.isCreator && grp.sharedPin != null) ...[
+            const SizedBox(height: 6),
+            _infoRow('Group PIN', grp.sharedPin!),
+          ],
           const SizedBox(height: 14),
           Row(
             children: [
               Expanded(
                 child: OutlinedButton.icon(
+                  style: OutlinedButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 11),
+                  ),
                   onPressed: () {
                     Navigator.of(context).pop();
                     onExitChat?.call();
                   },
-                  icon: const Icon(Icons.logout_rounded, size: 18),
-                  label: const Text('Exit Chat'),
+                  icon: const Icon(Icons.logout_rounded, size: 17),
+                  label: const Text(
+                    'Exit Chat',
+                    maxLines: 1,
+                    softWrap: false,
+                    overflow: TextOverflow.ellipsis,
+                  ),
                 ),
               ),
               if (me.isCreator && onDeleteChat != null) ...[
-                const SizedBox(width: 10),
+                const SizedBox(width: 8),
                 Expanded(
                   child: OutlinedButton.icon(
                     style: OutlinedButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 11),
                       foregroundColor: const Color(0xFFE11D48),
                       side: const BorderSide(color: Color(0xFFFDA4AF)),
                     ),
@@ -268,13 +283,39 @@ class ProfileScreen extends StatelessWidget {
                       Navigator.of(context).pop();
                       onDeleteChat?.call();
                     },
-                    icon: const Icon(Icons.delete_outline, size: 18),
-                    label: const Text('Delete Chat'),
+                    icon: const Icon(Icons.delete_outline, size: 17),
+                    label: const Text(
+                      'Delete Chat',
+                      maxLines: 1,
+                      softWrap: false,
+                      overflow: TextOverflow.ellipsis,
+                    ),
                   ),
                 ),
               ],
             ],
           ),
+          if (me.isCreator && onDownloadChat != null) ...[
+            const SizedBox(height: 10),
+            OutlinedButton.icon(
+              key: const Key('profile_download_chat_btn'),
+              style: OutlinedButton.styleFrom(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+                foregroundColor: const Color(0xFF0F766E),
+                side: const BorderSide(color: Color(0xFF99F6E4)),
+              ),
+              onPressed: () {
+                Navigator.of(context).pop();
+                onDownloadChat?.call();
+              },
+              icon: const Icon(Icons.download_rounded, size: 18),
+              label: const Text(
+                'Download Full Chat',
+                maxLines: 1,
+                softWrap: false,
+              ),
+            ),
+          ],
         ],
       ),
     );

@@ -281,8 +281,16 @@ describe('Pin2Meet End-to-End Integration (Next.js + MongoDB + Socket.IO)', () =
     });
     assert.equal(created.res.status, 201);
     assert.equal(created.body.ok, true);
+    assert.match(created.body.group.code, /^\d{3,}$/);
+    assert.equal(created.body.group.code.startsWith('P2M-'), false);
+    assert.equal(created.body.group.code.startsWith('FM-'), false);
+    assert.equal(created.body.group.sharedPin, '4589');
     assert.equal(created.body.members.length, 4);
     assert.equal(created.body.member.isCreator, true);
+    assert.equal(
+      created.body.members.every((m: any) => m.memberPin === '4589'),
+      true
+    );
   });
 
   it('allows all 4 members to log in, tracks live Socket.IO active count, delivers instant messages, enforces creator-only delete, moves to Admin Bin, and returns No record found afterward', async () => {
@@ -294,6 +302,11 @@ describe('Pin2Meet End-to-End Integration (Next.js + MongoDB + Socket.IO)', () =
     assert.equal(loginPriya.res.status, 200);
     assert.equal(loginPriya.body.member.name, 'Priya');
     assert.equal(loginPriya.body.member.isCreator, false);
+    assert.equal(loginPriya.body.group.sharedPin, undefined);
+    assert.equal(
+      loginPriya.body.members.every((m: any) => m.memberPin === undefined),
+      true
+    );
 
     const loginAmit = await jsonRequest('/api/groups/login', {
       method: 'POST',
@@ -307,6 +320,11 @@ describe('Pin2Meet End-to-End Integration (Next.js + MongoDB + Socket.IO)', () =
     });
     assert.equal(loginRahul.res.status, 200);
     assert.equal(loginRahul.body.member.isCreator, true);
+    assert.equal(loginRahul.body.group.sharedPin, '4589');
+    assert.equal(
+      loginRahul.body.members.every((m: any) => m.memberPin === '4589'),
+      true
+    );
 
     // 2. Wrong PIN yields 401 INVALID_PIN
     const wrongPin = await jsonRequest('/api/groups/login', {
@@ -343,6 +361,71 @@ describe('Pin2Meet End-to-End Integration (Next.js + MongoDB + Socket.IO)', () =
 
     const received = await msgPromise;
     assert.equal(received.senderName, 'Rahul');
+
+    // 3a. Enforce 500-word maximum message limit
+    const tooManyWordsRes = await jsonRequest('/api/groups/messages', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${loginRahul.body.token}` },
+      body: JSON.stringify({ content: Array(501).fill('word').join(' ') }),
+    });
+    assert.equal(tooManyWordsRes.res.status, 400);
+
+    const exact500WordsRes = await jsonRequest('/api/groups/messages', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${loginRahul.body.token}` },
+      body: JSON.stringify({ content: Array(500).fill('ok').join(' ') }),
+    });
+    assert.equal(exact500WordsRes.res.status, 201);
+
+    // 3b. Creator-only chat transcript download (non-creator blocked with 403)
+    const priyaExportPost = await jsonRequest('/api/groups/export', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${loginPriya.body.token}` },
+    });
+    assert.equal(priyaExportPost.res.status, 403);
+
+    const priyaExportGet = await fetch(`${baseUrl}/api/groups/export`, {
+      headers: { Authorization: `Bearer ${loginPriya.body.token}` },
+    });
+    assert.equal(priyaExportGet.status, 403);
+
+    const rahulExportPost = await jsonRequest('/api/groups/export', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${loginRahul.body.token}` },
+    });
+    assert.equal(rahulExportPost.res.status, 200);
+    assert.ok(rahulExportPost.body.downloadPath?.startsWith('/api/groups/export?dl='));
+
+    const rahulDownloadRes = await fetch(`${baseUrl}${rahulExportPost.body.downloadPath}`);
+    assert.equal(rahulDownloadRes.status, 200);
+    const downloadedTxt = await rahulDownloadRes.text();
+    assert.ok(downloadedTxt.includes('Kumbh Family Group'));
+    assert.ok(downloadedTxt.includes('Meet near Gate 4!'));
+    assert.ok(downloadedTxt.includes('PIN: 4589'));
+
+    // 3c. Photo upload endpoint cleanly reports 503 when Cloudinary keys are not configured
+    const prevCloud = process.env.CLOUDINARY_CLOUD_NAME;
+    const prevKey = process.env.CLOUDINARY_API_KEY;
+    const prevSecret = process.env.CLOUDINARY_API_SECRET;
+    delete process.env.CLOUDINARY_CLOUD_NAME;
+    delete process.env.CLOUDINARY_API_KEY;
+    delete process.env.CLOUDINARY_API_SECRET;
+    try {
+      const form = new FormData();
+      form.append('file', new Blob([new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0, 16])], { type: 'image/jpeg' }), 'pic.jpg');
+      const uploadUnconfigured = await fetch(`${baseUrl}/api/groups/upload`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${loginRahul.body.token}` },
+        body: form,
+      });
+      assert.equal(uploadUnconfigured.status, 503);
+      const uploadBody = (await uploadUnconfigured.json()) as Record<string, any>;
+      assert.equal(uploadBody.code, 'CLOUDINARY_NOT_CONFIGURED');
+    } finally {
+      if (prevCloud !== undefined) process.env.CLOUDINARY_CLOUD_NAME = prevCloud;
+      if (prevKey !== undefined) process.env.CLOUDINARY_API_KEY = prevKey;
+      if (prevSecret !== undefined) process.env.CLOUDINARY_API_SECRET = prevSecret;
+    }
 
     // 4. Non-creator Priya cannot delete the chat
     const priyaDelete = await jsonRequest('/api/groups/current', {
@@ -452,6 +535,13 @@ describe('Pin2Meet End-to-End Integration (Next.js + MongoDB + Socket.IO)', () =
       body: JSON.stringify({ phone: '9876500001', pin: '4589' }),
     });
     assert.equal(loginAfterRestore.res.status, 200);
+    assert.equal(loginAfterRestore.body.group.sharedPin, undefined);
+    assert.equal(
+      loginAfterRestore.body.messages.some((m: any) =>
+        String(m.content || '').toLowerCase().includes('restored from the bin')
+      ),
+      false
+    );
 
     // 9. Verify Vercel serverless REST fallback endpoints (POST/GET messages & heartbeat)
     const restHeartbeat = await jsonRequest('/api/groups/heartbeat', {
@@ -533,7 +623,14 @@ describe('Pin2Meet End-to-End Integration (Next.js + MongoDB + Socket.IO)', () =
     });
     assert.equal(created.res.status, 201);
     assert.equal(created.body.group.usesIndividualPins, true);
+    assert.equal(created.body.group.sharedPin, undefined);
     assert.equal(created.body.members.length, 3);
+    const creatorVikram = created.body.members.find((m: any) => m.name === 'Vikram');
+    const creatorRiya = created.body.members.find((m: any) => m.name === 'Riya');
+    const creatorKaran = created.body.members.find((m: any) => m.name === 'Karan');
+    assert.equal(creatorVikram?.memberPin, '1122');
+    assert.equal(creatorRiya?.memberPin, '3344');
+    assert.equal(creatorKaran?.memberPin, '5566');
 
     // Riya cannot use Vikram's PIN
     const wrongForRiya = await jsonRequest('/api/groups/login', {
@@ -542,12 +639,17 @@ describe('Pin2Meet End-to-End Integration (Next.js + MongoDB + Socket.IO)', () =
     });
     assert.equal(wrongForRiya.res.status, 401);
 
-    // Riya opens with her own 4-digit PIN
+    // Riya opens with her own 4-digit PIN and must NOT receive any member PINs
     const okRiya = await jsonRequest('/api/groups/login', {
       method: 'POST',
       body: JSON.stringify({ phone: '9822222222', pin: '3344' }),
     });
     assert.equal(okRiya.res.status, 200);
+    assert.equal(okRiya.body.group.sharedPin, undefined);
+    assert.equal(
+      okRiya.body.members.every((m: any) => m.memberPin === undefined),
+      true
+    );
     assert.equal(okRiya.body.member.name, 'Riya');
 
     // Karan opens with his own 4-digit PIN

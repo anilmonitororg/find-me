@@ -7,8 +7,11 @@ import {
   Check,
   Copy,
   Crown,
+  Download,
   Eye,
   EyeOff,
+  ImagePlus,
+  Loader2,
   LogOut,
   MapPin,
   Phone,
@@ -31,16 +34,44 @@ interface ChatRoomProps {
   onCreateNewAfterDelete: () => void;
 }
 
+const MAX_MESSAGE_WORDS = 500;
+
 const QUICK_PHRASES = [
-  '📍 Where are you right now?',
-  '📞 Please call me back',
-  '✅ I am safe here',
-  '🚪 Waiting near main gate',
-  '🧭 Stay there, coming to you',
+  'Where are you right now? 📍',
+  'Please call me back 📞',
+  'I am safe here ✅',
+  'Waiting near main gate 🚪',
+  'Stay there, coming to you 🧭',
 ];
 
 function formatTime(ts: number): string {
   return new Date(ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+}
+
+function getDayKey(ts: number): string {
+  const d = new Date(ts);
+  return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+}
+
+function getWhatsAppDateLabel(ts: number): string {
+  const target = new Date(ts);
+  const now = new Date();
+  const startTarget = new Date(target.getFullYear(), target.getMonth(), target.getDate());
+  const startNow = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const diffDays = Math.round((startNow.getTime() - startTarget.getTime()) / (24 * 60 * 60 * 1000));
+
+  if (diffDays <= 0) return 'Today';
+  if (diffDays === 1) return 'Yesterday';
+  if (diffDays < 7) {
+    return target.toLocaleDateString('en-US', { weekday: 'long' });
+  }
+  if (diffDays < 14) return 'A week ago';
+  return target.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+}
+
+function countWords(text: string): number {
+  const trimmed = text.trim();
+  return trimmed ? trimmed.split(/\s+/).length : 0;
 }
 
 function getInitials(name: string): string {
@@ -64,8 +95,14 @@ export default function ChatRoom({ session, onExit, onCreateNewAfterDelete }: Ch
   const [transportMode, setTransportMode] = useState<'socket' | 'serverless'>('socket');
   const [typingUsers, setTypingUsers] = useState<Record<string, string>>({});
   const [drawerOpen, setDrawerOpen] = useState(false);
-  const [showPinBanner, setShowPinBanner] = useState(Boolean(session.createdPin));
+  const [showPinBanner, setShowPinBanner] = useState(
+    Boolean(session.createdPin || (session.member.isCreator && session.group.sharedPin))
+  );
   const [pinVisible, setPinVisible] = useState(false);
+  const [showMemberPins, setShowMemberPins] = useState(false);
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
+  const [downloadingChat, setDownloadingChat] = useState(false);
+  const [previewImageUrl, setPreviewImageUrl] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [errorBanner, setErrorBanner] = useState<string | null>(null);
   const [deletedState, setDeletedState] = useState<{ message: string } | null>(null);
@@ -84,7 +121,8 @@ export default function ChatRoom({ session, onExit, onCreateNewAfterDelete }: Ch
 
   const socketRef = useRef<Socket | null>(null);
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
-  const inputRef = useRef<HTMLInputElement | null>(null);
+  const inputRef = useRef<HTMLTextAreaElement | null>(null);
+  const photoInputRef = useRef<HTMLInputElement | null>(null);
   const typingTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const isTypingRef = useRef(false);
   const everConnectedRef = useRef(false);
@@ -303,10 +341,16 @@ export default function ChatRoom({ session, onExit, onCreateNewAfterDelete }: Ch
     }
   }
 
-  async function handleSendMessage(e: React.FormEvent) {
-    e.preventDefault();
-    const content = draft.trim();
-    if (!content || sending) return;
+  async function dispatchMessage(payload: { content?: string; imageUrl?: string | null }) {
+    const content = (payload.content || '').trim();
+    const imageUrl = payload.imageUrl?.trim() || null;
+    if ((!content && !imageUrl) || sending) return;
+
+    const words = countWords(content);
+    if (words > MAX_MESSAGE_WORDS) {
+      setErrorBanner(`Message cannot exceed ${MAX_MESSAGE_WORDS} words (currently ${words} words).`);
+      return;
+    }
 
     const socket = socketRef.current;
     if (socket?.connected) {
@@ -316,7 +360,7 @@ export default function ChatRoom({ session, onExit, onCreateNewAfterDelete }: Ch
 
       socket.emit(
         'message:send',
-        { content },
+        { content, ...(imageUrl ? { imageUrl } : {}) },
         (ack: { ok: boolean; error?: string; message?: ChatMessage }) => {
           setSending(false);
           if (!ack?.ok) {
@@ -352,7 +396,7 @@ export default function ChatRoom({ session, onExit, onCreateNewAfterDelete }: Ch
           'Content-Type': 'application/json',
           Authorization: `Bearer ${session.token}`,
         },
-        body: JSON.stringify({ content }),
+        body: JSON.stringify({ content, ...(imageUrl ? { imageUrl } : {}) }),
       });
       const data = await res.json();
       if (res.status === 404 && data?.code === 'NO_RECORD_FOUND') {
@@ -376,6 +420,77 @@ export default function ChatRoom({ session, onExit, onCreateNewAfterDelete }: Ch
       setErrorBanner('Network error while sending message.');
     } finally {
       setSending(false);
+    }
+  }
+
+  async function handleSendMessage(e: React.FormEvent) {
+    e.preventDefault();
+    await dispatchMessage({ content: draft });
+  }
+
+  async function handlePhotoSelected(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file || uploadingPhoto) return;
+
+    if (!/^image\/(jpeg|jpg|png|webp|gif)$/i.test(file.type)) {
+      setErrorBanner('Only photo files (JPG, PNG, WEBP, or GIF) can be sent.');
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setErrorBanner('Photo must be 5 MB or smaller.');
+      return;
+    }
+
+    setUploadingPhoto(true);
+    setErrorBanner(null);
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+      const res = await fetch('/api/groups/upload', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${session.token}` },
+        body: formData,
+      });
+      const data = await res.json();
+      if (!res.ok || !data.ok || !data.imageUrl) {
+        setErrorBanner(data.message || 'Could not upload photo.');
+        return;
+      }
+      await dispatchMessage({ content: draft, imageUrl: data.imageUrl });
+    } catch {
+      setErrorBanner('Network error while uploading photo.');
+    } finally {
+      setUploadingPhoto(false);
+    }
+  }
+
+  async function handleDownloadChat() {
+    if (!session.member.isCreator || downloadingChat) return;
+    setDownloadingChat(true);
+    setErrorBanner(null);
+    try {
+      const res = await fetch('/api/groups/export', {
+        headers: { Authorization: `Bearer ${session.token}` },
+      });
+      if (!res.ok) {
+        const data = (await res.json().catch(() => ({}))) as { message?: string };
+        setErrorBanner(data.message || 'Could not download chat.');
+        return;
+      }
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `pin2meet-chat-${session.group.code}.txt`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+    } catch {
+      setErrorBanner('Network error while downloading chat.');
+    } finally {
+      setDownloadingChat(false);
     }
   }
 
@@ -515,7 +630,7 @@ export default function ChatRoom({ session, onExit, onCreateNewAfterDelete }: Ch
   function renderMembersPanelContent() {
     return (
       <div className="flex flex-col h-full">
-        <div className="p-4 border-b border-slate-200 flex items-center justify-between bg-slate-50/70">
+        <div className="p-4 border-b border-slate-200 flex items-center justify-between bg-slate-50/70 gap-2">
           <div>
             <h2 className="text-sm font-bold text-slate-900 flex items-center gap-2">
               <Users className="h-4 w-4 text-teal-600" />
@@ -526,19 +641,32 @@ export default function ChatRoom({ session, onExit, onCreateNewAfterDelete }: Ch
               {onlineCount} active / online now
             </p>
           </div>
-          <button
-            type="button"
-            onClick={() => setDrawerOpen(false)}
-            className="lg:hidden rounded-lg p-2 text-slate-500 hover:bg-slate-200/70 cursor-pointer"
-            aria-label="Close contacts drawer"
-          >
-            <X className="h-5 w-5" />
-          </button>
+          <div className="flex items-center gap-1.5">
+            {session.member.isCreator && (
+              <button
+                type="button"
+                onClick={() => setShowMemberPins((v) => !v)}
+                className="inline-flex items-center gap-1 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-[11px] font-bold text-amber-900 hover:bg-amber-100 cursor-pointer"
+              >
+                {showMemberPins ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+                <span>{showMemberPins ? 'Hide PINs' : 'View PINs'}</span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setDrawerOpen(false)}
+              className="lg:hidden rounded-lg p-2 text-slate-500 hover:bg-slate-200/70 cursor-pointer"
+              aria-label="Close contacts drawer"
+            >
+              <X className="h-5 w-5" />
+            </button>
+          </div>
         </div>
 
         <div className="flex-1 overflow-y-auto thin-scroll p-3 space-y-2.5">
-          {members.map((m) => {
+          {members.map((m, idx) => {
             const isMe = m.id === session.member.id;
+            const visiblePin = m.memberPin || session.group.sharedPin;
             return (
               <div
                 key={m.id}
@@ -550,9 +678,12 @@ export default function ChatRoom({ session, onExit, onCreateNewAfterDelete }: Ch
               >
                 <div className="flex items-start justify-between gap-2.5">
                   <div className="flex items-center gap-2.5 min-w-0">
+                    <span className="text-[11px] font-mono font-bold text-slate-500 bg-slate-100 border border-slate-200 rounded-md px-1.5 py-0.5 shrink-0">
+                      #{idx + 1}
+                    </span>
                     <div className="relative shrink-0">
                       <div
-                        className={`h-10 w-10 rounded-full flex items-center justify-center text-xs font-bold ${
+                        className={`h-9 w-9 rounded-full flex items-center justify-center text-xs font-bold ${
                           m.isCreator
                             ? 'bg-teal-600 text-white'
                             : 'bg-slate-200 text-slate-700'
@@ -562,7 +693,7 @@ export default function ChatRoom({ session, onExit, onCreateNewAfterDelete }: Ch
                       </div>
                       <span
                         title={m.online ? 'Active in chat now' : 'Offline'}
-                        className={`absolute -bottom-0.5 -right-0.5 h-3.5 w-3.5 rounded-full border-2 border-white ${
+                        className={`absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-white ${
                           m.online ? 'bg-emerald-500' : 'bg-slate-300'
                         }`}
                       />
@@ -587,6 +718,11 @@ export default function ChatRoom({ session, onExit, onCreateNewAfterDelete }: Ch
                       <p className="text-xs font-mono text-slate-600 mt-0.5 truncate">
                         {m.phone}
                       </p>
+                      {session.member.isCreator && showMemberPins && visiblePin && (
+                        <p className="text-[11px] font-mono font-bold text-amber-800 mt-0.5">
+                          PIN: {visiblePin}
+                        </p>
+                      )}
                       <p className="text-[11px] mt-0.5 font-medium">
                         {m.online ? (
                           <span className="text-emerald-700">● Active &amp; chatting</span>
@@ -711,17 +847,28 @@ export default function ChatRoom({ session, onExit, onCreateNewAfterDelete }: Ch
 
         <div className="p-3 border-t border-slate-200 bg-slate-50 space-y-2">
           {session.member.isCreator ? (
-            <button
-              type="button"
-              onClick={() => setConfirmDeleteOpen(true)}
-              className="w-full inline-flex items-center justify-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2.5 text-xs font-bold text-rose-700 hover:bg-rose-100 transition cursor-pointer"
-            >
-              <Trash2 className="h-4 w-4" />
-              Delete Chat &amp; Close System
-            </button>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                disabled={downloadingChat}
+                onClick={handleDownloadChat}
+                className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl border border-teal-200 bg-teal-50 px-3 py-2.5 text-xs font-bold text-teal-800 hover:bg-teal-100 disabled:opacity-60 transition cursor-pointer whitespace-nowrap"
+              >
+                <Download className="h-4 w-4 shrink-0" />
+                <span>{downloadingChat ? 'Downloading...' : 'Download Chat'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setConfirmDeleteOpen(true)}
+                className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2.5 text-xs font-bold text-rose-700 hover:bg-rose-100 transition cursor-pointer whitespace-nowrap"
+              >
+                <Trash2 className="h-4 w-4 shrink-0" />
+                <span>Delete Chat</span>
+              </button>
+            </div>
           ) : (
             <p className="text-[11px] text-slate-500 text-center leading-snug">
-              Only group creator <span className="font-semibold text-slate-700">{session.group.creatorName}</span> can delete this chat.
+              Only group creator <span className="font-semibold text-slate-700">{session.group.creatorName}</span> can delete or download this chat.
             </p>
           )}
         </div>
@@ -753,7 +900,7 @@ export default function ChatRoom({ session, onExit, onCreateNewAfterDelete }: Ch
                   {session.group.title}
                 </h1>
                 <span className="hidden xs:inline-block rounded-md bg-slate-100 border border-slate-200 px-1.5 py-0.5 text-[11px] font-mono font-semibold text-slate-700 shrink-0">
-                  {session.group.code}
+                  #{session.group.code}
                 </span>
               </div>
               <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-slate-500">
@@ -797,14 +944,25 @@ export default function ChatRoom({ session, onExit, onCreateNewAfterDelete }: Ch
             </button>
 
             {session.member.isCreator && (
-              <button
-                type="button"
-                onClick={() => setConfirmDeleteOpen(true)}
-                className="hidden sm:inline-flex items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-bold text-rose-700 hover:bg-rose-100 transition cursor-pointer"
-              >
-                <Trash2 className="h-4 w-4" />
-                <span>Delete Chat</span>
-              </button>
+              <>
+                <button
+                  type="button"
+                  disabled={downloadingChat}
+                  onClick={handleDownloadChat}
+                  className="hidden sm:inline-flex items-center gap-1.5 rounded-xl border border-teal-200 bg-teal-50 px-3 py-2 text-xs font-bold text-teal-800 hover:bg-teal-100 disabled:opacity-60 transition cursor-pointer whitespace-nowrap"
+                >
+                  <Download className="h-4 w-4" />
+                  <span>{downloadingChat ? 'Downloading...' : 'Download Chat'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setConfirmDeleteOpen(true)}
+                  className="hidden sm:inline-flex items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-bold text-rose-700 hover:bg-rose-100 transition cursor-pointer whitespace-nowrap"
+                >
+                  <Trash2 className="h-4 w-4" />
+                  <span>Delete Chat</span>
+                </button>
+              </>
             )}
           </div>
         </div>
@@ -846,54 +1004,56 @@ export default function ChatRoom({ session, onExit, onCreateNewAfterDelete }: Ch
       <div className="flex-1 min-h-0 max-w-7xl w-full mx-auto flex">
         {/* Chat Column */}
         <section className="flex-1 min-w-0 flex flex-col bg-slate-50">
-          {/* Newly Created PIN Share Banner */}
-          {showPinBanner && session.createdPin && (
-            <div className="shrink-0 bg-teal-900 text-white px-3 sm:px-5 py-3 flex flex-wrap items-center justify-between gap-2 text-xs">
-              <div className="flex items-center gap-2 min-w-0">
-                <ShieldCheck className="h-4 w-4 text-teal-300 shrink-0" />
-                <span className="leading-snug">
-                  Record active! Share Code <strong className="font-mono">{session.group.code}</strong> &amp; PIN{' '}
-                  <strong className="font-mono bg-teal-800 px-1.5 py-0.5 rounded">
-                    {pinVisible ? session.createdPin : '•'.repeat(session.createdPin.length)}
-                  </strong>{' '}
-                  so your group can log in from any phone.
-                </span>
+          {/* Newly Created / Creator PIN Share Banner */}
+          {showPinBanner && (session.createdPin || session.group.sharedPin) && (() => {
+            const activeBannerPin = session.createdPin || session.group.sharedPin || '';
+            return (
+              <div className="shrink-0 bg-teal-900 text-white px-3 sm:px-5 py-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+                <div className="flex items-center gap-2 min-w-0">
+                  <ShieldCheck className="h-4 w-4 text-teal-300 shrink-0" />
+                  <span className="leading-snug">
+                    ID <strong className="font-mono">#{session.group.code}</strong> • Group PIN{' '}
+                    <strong className="font-mono bg-teal-800 px-1.5 py-0.5 rounded">
+                      {pinVisible ? activeBannerPin : '•'.repeat(activeBannerPin.length)}
+                    </strong>
+                  </span>
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => setPinVisible((v) => !v)}
+                    className="inline-flex items-center gap-1 rounded-lg bg-teal-800 hover:bg-teal-700 px-2.5 py-1.5 font-semibold cursor-pointer"
+                  >
+                    {pinVisible ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+                    {pinVisible ? 'Hide' : 'Show'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      handleCopy(
+                        `Pin2Meet Group: ${session.group.title} (#${session.group.code})\nPIN: ${activeBannerPin}\nMembers: ${members
+                          .map((m) => `${m.name} (${m.phone})`)
+                          .join(', ')}`,
+                        'pin-banner'
+                      )
+                    }
+                    className="inline-flex items-center gap-1 rounded-lg bg-white text-teal-900 hover:bg-teal-50 px-2.5 py-1.5 font-bold cursor-pointer"
+                  >
+                    {copiedId === 'pin-banner' ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+                    {copiedId === 'pin-banner' ? 'Copied' : 'Copy Info'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setShowPinBanner(false)}
+                    className="p-1 text-teal-200 hover:text-white cursor-pointer"
+                    aria-label="Dismiss banner"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
               </div>
-              <div className="flex items-center gap-2 shrink-0">
-                <button
-                  type="button"
-                  onClick={() => setPinVisible((v) => !v)}
-                  className="inline-flex items-center gap-1 rounded-lg bg-teal-800 hover:bg-teal-700 px-2.5 py-1.5 font-semibold cursor-pointer"
-                >
-                  {pinVisible ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
-                  {pinVisible ? 'Hide' : 'Show'}
-                </button>
-                <button
-                  type="button"
-                  onClick={() =>
-                    handleCopy(
-                      `Pin2Meet Group: ${session.group.title} (${session.group.code})\nPIN: ${session.createdPin}\nMembers: ${members
-                        .map((m) => `${m.name} (${m.phone})`)
-                        .join(', ')}`,
-                      'pin-banner'
-                    )
-                  }
-                  className="inline-flex items-center gap-1 rounded-lg bg-white text-teal-900 hover:bg-teal-50 px-2.5 py-1.5 font-bold cursor-pointer"
-                >
-                  {copiedId === 'pin-banner' ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
-                  {copiedId === 'pin-banner' ? 'Copied' : 'Copy Info'}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setShowPinBanner(false)}
-                  className="p-1 text-teal-200 hover:text-white cursor-pointer"
-                  aria-label="Dismiss banner"
-                >
-                  <X className="h-4 w-4" />
-                </button>
-              </div>
-            </div>
-          )}
+            );
+          })()}
 
           {errorBanner && (
             <div className="shrink-0 bg-rose-50 border-b border-rose-200 px-4 py-2 text-xs text-rose-700 flex items-center justify-between gap-2">
@@ -904,53 +1064,81 @@ export default function ChatRoom({ session, onExit, onCreateNewAfterDelete }: Ch
             </div>
           )}
 
-          {/* Message Feed */}
+          {/* Message Feed with WhatsApp-style Date Dividers */}
           <div className="flex-1 overflow-y-auto thin-scroll px-3 sm:px-6 py-4 space-y-3">
-            {messages.map((msg) => {
+            {messages.map((msg, idx) => {
+              const showDateHeader =
+                idx === 0 || getDayKey(messages[idx - 1].createdAt) !== getDayKey(msg.createdAt);
+              const dateHeaderEl = showDateHeader ? (
+                <div className="sticky top-1 z-10 flex justify-center my-2 pointer-events-none">
+                  <span className="rounded-full bg-white/95 border border-slate-200 shadow-2xs px-3 py-1 text-[11px] font-bold text-slate-600">
+                    {getWhatsAppDateLabel(msg.createdAt)}
+                  </span>
+                </div>
+              ) : null;
+
               if (msg.isSystem) {
                 return (
-                  <div key={msg.id} className="flex justify-center my-2">
-                    <div className="max-w-lg rounded-full bg-slate-200/80 px-3.5 py-1.5 text-[11px] font-medium text-slate-700 text-center">
-                      {msg.content}
+                  <React.Fragment key={msg.id}>
+                    {dateHeaderEl}
+                    <div className="flex justify-center my-2">
+                      <div className="max-w-lg rounded-full bg-slate-200/80 px-3.5 py-1.5 text-[11px] font-medium text-slate-700 text-center">
+                        {msg.content}
+                      </div>
                     </div>
-                  </div>
+                  </React.Fragment>
                 );
               }
 
               const isMine = msg.memberId === session.member.id;
               return (
-                <div
-                  key={msg.id}
-                  className={`flex flex-col ${isMine ? 'items-end' : 'items-start'}`}
-                >
-                  {!isMine && (
-                    <div className="flex items-center gap-1.5 mb-1 px-1">
-                      <span className="text-xs font-bold text-slate-800">{msg.senderName}</span>
-                      {msg.senderPhone && (
-                        <span className="text-[11px] font-mono text-slate-400">
-                          {msg.senderPhone}
-                        </span>
-                      )}
-                    </div>
-                  )}
-                  <div
-                    className={`max-w-[85%] sm:max-w-[72%] rounded-2xl px-3.5 py-2.5 shadow-xs break-words ${
-                      isMine
-                        ? 'bg-teal-600 text-white rounded-br-sm'
-                        : 'bg-white border border-slate-200 text-slate-800 rounded-bl-sm'
-                    }`}
-                  >
-                    <p className="text-sm leading-relaxed whitespace-pre-wrap">{msg.content}</p>
-                    <p
-                      className={`text-[10px] mt-1 text-right ${
-                        isMine ? 'text-teal-100' : 'text-slate-400'
+                <React.Fragment key={msg.id}>
+                  {dateHeaderEl}
+                  <div className={`flex flex-col ${isMine ? 'items-end' : 'items-start'}`}>
+                    {!isMine && (
+                      <div className="flex items-center gap-1.5 mb-1 px-1">
+                        <span className="text-xs font-bold text-slate-800">{msg.senderName}</span>
+                        {msg.senderPhone && (
+                          <span className="text-[11px] font-mono text-slate-400">
+                            {msg.senderPhone}
+                          </span>
+                        )}
+                      </div>
+                    )}
+                    <div
+                      className={`max-w-[85%] sm:max-w-[72%] rounded-2xl px-3.5 py-2.5 shadow-xs break-words ${
+                        isMine
+                          ? 'bg-teal-600 text-white rounded-br-sm'
+                          : 'bg-white border border-slate-200 text-slate-800 rounded-bl-sm'
                       }`}
                     >
-                      {isMine ? 'You • ' : ''}
-                      {formatTime(msg.createdAt)}
-                    </p>
+                      {msg.imageUrl && (
+                        <button
+                          type="button"
+                          onClick={() => setPreviewImageUrl(msg.imageUrl!)}
+                          className="block mb-1.5 overflow-hidden rounded-xl border border-black/10 cursor-pointer"
+                        >
+                          <img
+                            src={msg.imageUrl}
+                            alt="Chat photo"
+                            className="max-h-64 w-auto object-cover rounded-xl"
+                          />
+                        </button>
+                      )}
+                      {msg.content && (
+                        <p className="text-sm leading-relaxed whitespace-pre-wrap">{msg.content}</p>
+                      )}
+                      <p
+                        className={`text-[10px] mt-1 text-right ${
+                          isMine ? 'text-teal-100' : 'text-slate-400'
+                        }`}
+                      >
+                        {isMine ? 'You • ' : ''}
+                        {formatTime(msg.createdAt)}
+                      </p>
+                    </div>
                   </div>
-                </div>
+                </React.Fragment>
               );
             })}
 
@@ -985,23 +1173,60 @@ export default function ChatRoom({ session, onExit, onCreateNewAfterDelete }: Ch
             ))}
           </div>
 
-          {/* Message Input Composer */}
+          {/* Message Input Composer (500-word limit + Photo-only Attach) */}
           <form
             onSubmit={handleSendMessage}
-            className="shrink-0 bg-white px-3 sm:px-5 py-3 flex items-center gap-2 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
+            className="shrink-0 bg-white px-3 sm:px-5 py-3 flex items-end gap-2 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
           >
             <input
-              ref={inputRef}
-              type="text"
-              value={draft}
-              onChange={(e) => handleDraftChange(e.target.value)}
-              placeholder={`Message ${session.group.title}...`}
-              maxLength={1200}
-              className="flex-1 min-w-0 rounded-xl border border-slate-300 bg-slate-50 px-4 py-3 text-base sm:text-sm text-slate-900 outline-none focus:bg-white focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20"
+              ref={photoInputRef}
+              type="file"
+              accept="image/jpeg,image/png,image/webp,image/gif"
+              onChange={handlePhotoSelected}
+              className="hidden"
             />
             <button
+              type="button"
+              disabled={uploadingPhoto || sending}
+              onClick={() => photoInputRef.current?.click()}
+              title="Attach Photo"
+              aria-label="Attach Photo"
+              className="shrink-0 inline-flex items-center justify-center rounded-xl border border-slate-200 bg-slate-50 p-3 text-slate-600 hover:bg-teal-50 hover:text-teal-700 hover:border-teal-200 disabled:opacity-50 transition cursor-pointer"
+            >
+              {uploadingPhoto ? (
+                <Loader2 className="h-5 w-5 animate-spin text-teal-600" />
+              ) : (
+                <ImagePlus className="h-5 w-5" />
+              )}
+            </button>
+            <div className="flex-1 min-w-0">
+              <textarea
+                ref={inputRef}
+                rows={1}
+                value={draft}
+                onChange={(e) => handleDraftChange(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault();
+                    void dispatchMessage({ content: draft });
+                  }
+                }}
+                placeholder={`Message ${session.group.title}...`}
+                className="w-full resize-none rounded-xl border border-slate-300 bg-slate-50 px-4 py-3 text-base sm:text-sm text-slate-900 outline-none focus:bg-white focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20 max-h-32 overflow-y-auto"
+              />
+              {countWords(draft) >= 30 && (
+                <p
+                  className={`text-[10px] font-mono mt-0.5 text-right ${
+                    countWords(draft) > MAX_MESSAGE_WORDS ? 'text-rose-600 font-bold' : 'text-slate-400'
+                  }`}
+                >
+                  {countWords(draft)} / {MAX_MESSAGE_WORDS} words
+                </p>
+              )}
+            </div>
+            <button
               type="submit"
-              disabled={!draft.trim() || sending}
+              disabled={!draft.trim() || sending || countWords(draft) > MAX_MESSAGE_WORDS}
               className="shrink-0 inline-flex items-center justify-center gap-1.5 rounded-xl bg-teal-600 px-4 sm:px-5 py-3 text-sm font-semibold text-white hover:bg-teal-700 disabled:opacity-50 disabled:cursor-not-allowed transition cursor-pointer"
             >
               <Send className="h-4 w-4" />
@@ -1026,6 +1251,28 @@ export default function ChatRoom({ session, onExit, onCreateNewAfterDelete }: Ch
           <aside className="relative w-full max-w-sm bg-white h-full shadow-2xl z-10 flex flex-col">
             {renderMembersPanelContent()}
           </aside>
+        </div>
+      )}
+
+      {/* Full-Screen Photo Lightbox */}
+      {previewImageUrl && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4"
+          onClick={() => setPreviewImageUrl(null)}
+        >
+          <button
+            type="button"
+            onClick={() => setPreviewImageUrl(null)}
+            className="absolute top-4 right-4 rounded-full bg-white/15 p-2 text-white hover:bg-white/25 cursor-pointer"
+            aria-label="Close photo preview"
+          >
+            <X className="h-5 w-5" />
+          </button>
+          <img
+            src={previewImageUrl}
+            alt="Full size chat photo"
+            className="max-h-[90dvh] max-w-[95vw] rounded-xl object-contain"
+          />
         </div>
       )}
 

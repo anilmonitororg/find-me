@@ -229,8 +229,9 @@ export default function PrivacyPolicyPage() {
             <ul className="list-disc pl-5 space-y-2">
               <li>HTTPS/TLS encryption for all web, mobile API, and real-time connections.</li>
               <li>
-                Per-group salted <code>scrypt</code> cryptographic hashing for every 4-digit PIN
-                and admin password, verified with timing-safe comparisons.
+                Per-group salted <code>scrypt</code> cryptographic hashing for login verification, plus
+                AES-256-GCM encrypted PIN storage so only the authenticated group creator can view
+                assigned 4-digit PINs inside the group contacts list.
               </li>
               <li>
                 HMAC-SHA256 signed session tokens and sliding-window rate limiting on login and
@@ -254,6 +255,10 @@ export default function PrivacyPolicyPage() {
               <li>
                 <strong>Internet Access:</strong> Required to create records, verify Phone + PIN, and
                 exchange real-time messages.
+              </li>
+              <li>
+                <strong>Media Attachments:</strong> Photos you explicitly choose to send in a group
+                chat are uploaded securely via Cloudinary as image-only media.
               </li>
               <li>
                 <strong>Phone Dialer Intent (<code>tel:</code>):</strong> Used only when you
@@ -283,7 +288,7 @@ export default function PrivacyPolicyPage() {
               You may request immediate deletion or permanent purging of any group record, phone
               number, or chat history associated with your phone number—or ask questions about this
               Privacy Policy—at any time by contacting us directly. Please include your group code
-              (for example, <code>P2M-XXXX</code>) or registered phone number so we can verify and
+              (for example, <code>001</code>) or registered phone number so we can verify and
               process your request promptly.
             </p>
           </section>

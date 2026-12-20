@@ -3,8 +3,10 @@ import mongoose, { Schema, Types, type Model } from 'mongoose';
 import { connectDB } from './mongodb';
 import {
   cleanText,
+  countWords,
+  decryptPin,
+  encryptPin,
   formatDisplayPhone,
-  generateGroupCode,
   hashSecret,
   isValidPin,
   normalizePhone,
@@ -15,6 +17,7 @@ import { getOnlineMemberIdsForGroup, getSocketIO } from './presence';
 const SERVERLESS_ONLINE_WINDOW_MS = 25_000;
 export const CREATOR_RESTORE_WINDOW_MS = 30 * 24 * 60 * 60 * 1000;
 export const MAX_GROUP_MEMBERS = 500;
+export const MAX_MESSAGE_WORDS = 500;
 
 // ==================== TYPES ====================
 
@@ -25,6 +28,7 @@ export interface SerializedGroup {
   meetingNote: string;
   pinLength: number;
   usesIndividualPins: boolean;
+  sharedPin?: string;
   creatorName: string;
   creatorPhone: string;
   status: 'active' | 'deleted';
@@ -42,7 +46,7 @@ export interface SerializedMember {
   name: string;
   phone: string;
   phoneNorm: string;
-  pinHash?: string | null;
+  memberPin?: string;
   isCreator: boolean;
   addedAt: number;
   lastSeenAt: number | null;
@@ -57,6 +61,7 @@ export interface SerializedMessage {
   senderPhone: string;
   isSystem: boolean;
   content: string;
+  imageUrl?: string | null;
   createdAt: number;
 }
 
@@ -79,6 +84,7 @@ interface GroupDoc {
   title: string;
   meetingNote: string;
   pinHash: string;
+  pinEnc?: string | null;
   pinLength: number;
   usesIndividualPins?: boolean;
   creatorName: string;
@@ -100,6 +106,7 @@ interface MemberDoc {
   phoneDisplay: string;
   phoneNorm: string;
   pinHash?: string | null;
+  pinEnc?: string | null;
   isCreator: boolean;
   addedAt: Date;
   lastSeenAt: Date | null;
@@ -113,7 +120,13 @@ interface MessageDoc {
   senderPhone: string;
   isSystem: boolean;
   content: string;
+  imageUrl?: string | null;
   createdAt: Date;
+}
+
+interface CounterDoc {
+  _id: string;
+  seq: number;
 }
 
 interface AuditLogDoc {
@@ -139,6 +152,7 @@ const GroupSchema = new Schema<GroupDoc>(
     title: { type: String, required: true },
     meetingNote: { type: String, default: '' },
     pinHash: { type: String, required: true },
+    pinEnc: { type: String, default: null },
     pinLength: { type: Number, required: true },
     usesIndividualPins: { type: Boolean, default: false },
     creatorName: { type: String, required: true },
@@ -159,6 +173,7 @@ const MemberSchema = new Schema<MemberDoc>({
   phoneDisplay: { type: String, required: true },
   phoneNorm: { type: String, required: true, index: true },
   pinHash: { type: String, default: null },
+  pinEnc: { type: String, default: null },
   isCreator: { type: Boolean, default: false },
   addedAt: { type: Date, default: () => new Date() },
   lastSeenAt: { type: Date, default: null },
@@ -171,7 +186,8 @@ const MessageSchema = new Schema<MessageDoc>({
   senderName: { type: String, required: true },
   senderPhone: { type: String, default: '' },
   isSystem: { type: Boolean, default: false },
-  content: { type: String, required: true },
+  content: { type: String, default: '' },
+  imageUrl: { type: String, default: null },
   createdAt: { type: Date, default: () => new Date() },
 });
 MessageSchema.index({ groupId: 1, createdAt: 1 });
@@ -191,6 +207,11 @@ const SettingSchema = new Schema<SettingDoc>({
   value: { type: String, required: true },
 });
 
+const CounterSchema = new Schema<CounterDoc>({
+  _id: { type: String, required: true },
+  seq: { type: Number, required: true, default: 0 },
+});
+
 export const GroupModel: Model<GroupDoc> =
   (mongoose.models.Group as Model<GroupDoc>) || mongoose.model<GroupDoc>('Group', GroupSchema);
 
@@ -205,6 +226,9 @@ export const AuditLogModel: Model<AuditLogDoc> =
 
 export const SettingModel: Model<SettingDoc> =
   (mongoose.models.Setting as Model<SettingDoc>) || mongoose.model<SettingDoc>('Setting', SettingSchema);
+
+export const CounterModel: Model<CounterDoc> =
+  (mongoose.models.Counter as Model<CounterDoc>) || mongoose.model<CounterDoc>('Counter', CounterSchema);
 
 // ==================== SERIALIZERS ====================
 
@@ -254,9 +278,35 @@ export function serializeMessage(doc: MessageDoc): SerializedMessage {
     senderName: doc.senderName,
     senderPhone: doc.senderPhone || '',
     isSystem: Boolean(doc.isSystem),
-    content: doc.content,
+    content: doc.content || '',
+    imageUrl: doc.imageUrl ?? null,
     createdAt: toMs(doc.createdAt),
   };
+}
+
+function attachCreatorPinsIfAuthorized(
+  groupDoc: GroupDoc,
+  memberDocs: MemberDoc[],
+  isCreator: boolean,
+  secret: string
+): { group: SerializedGroup; members: SerializedMember[] } {
+  const baseGroup = serializeGroup(groupDoc);
+  const baseMembers = memberDocs.map((m) => serializeMember(m));
+  if (!isCreator) {
+    return { group: baseGroup, members: baseMembers };
+  }
+
+  const sharedPin = decryptPin(groupDoc.pinEnc, secret);
+  if (!groupDoc.usesIndividualPins && sharedPin) {
+    baseGroup.sharedPin = sharedPin;
+  }
+
+  const membersWithPins = memberDocs.map((doc, idx) => {
+    const decrypted = decryptPin(doc.pinEnc || groupDoc.pinEnc, secret);
+    return decrypted ? { ...baseMembers[idx], memberPin: decrypted } : baseMembers[idx];
+  });
+
+  return { group: baseGroup, members: membersWithPins };
 }
 
 export function serializeAuditLog(doc: AuditLogDoc): SerializedAuditLog {
@@ -335,12 +385,35 @@ export async function logAudit(entry: {
 }
 
 async function generateUniqueCode(): Promise<string> {
-  for (let i = 0; i < 15; i++) {
-    const code = generateGroupCode();
+  const counterId = 'group_code_seq';
+  const existingCounter = await CounterModel.findById(counterId).lean();
+  if (!existingCounter) {
+    const numericGroups = await GroupModel.find({ code: /^\d+$/ }).select('code').lean();
+    let maxSeq = 0;
+    for (const g of numericGroups) {
+      const n = Number.parseInt(g.code, 10);
+      if (Number.isFinite(n) && n > maxSeq) maxSeq = n;
+    }
+    await CounterModel.updateOne(
+      { _id: counterId },
+      { $setOnInsert: { seq: maxSeq } },
+      { upsert: true }
+    );
+  }
+
+  for (let i = 0; i < 20; i++) {
+    const updated = await CounterModel.findOneAndUpdate(
+      { _id: counterId },
+      { $inc: { seq: 1 } },
+      { new: true, upsert: true }
+    ).lean();
+    const seqNum = updated?.seq ?? i + 1;
+    const code = String(seqNum).padStart(3, '0');
     const exists = await GroupModel.exists({ code });
     if (!exists) return code;
   }
-  return `P2M-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
+
+  return String(Date.now()).slice(-6);
 }
 
 export function attachOnlineStatus(groupId: string, members: SerializedMember[]): SerializedMember[] {
@@ -376,8 +449,11 @@ export async function getGroupUpdatesAfter(input: {
     return null;
   }
 
-  const group = await GroupModel.findOne({ _id: input.groupId, status: 'active' }).select('_id').lean();
+  const group = await GroupModel.findOne({ _id: input.groupId, status: 'active' }).lean();
   if (!group) return null;
+
+  const actor = await MemberModel.findOne({ _id: input.memberId, groupId: group._id }).lean();
+  if (!actor) return null;
 
   await MemberModel.updateOne({ _id: input.memberId }, { $set: { lastSeenAt: new Date() } });
 
@@ -390,16 +466,21 @@ export async function getGroupUpdatesAfter(input: {
     ? { groupId: group._id, createdAt: { $gt: afterDate } }
     : { groupId: group._id };
 
-  const [members, messages] = await Promise.all([
+  const [members, messages, secret] = await Promise.all([
     MemberModel.find({ groupId: group._id }).sort({ isCreator: -1, addedAt: 1 }).lean(),
     MessageModel.find(msgQuery).sort({ createdAt: 1 }).limit(300).lean(),
+    actor.isCreator ? getSessionSecret() : Promise.resolve(''),
   ]);
 
+  const pinView = attachCreatorPinsIfAuthorized(
+    group as GroupDoc,
+    members as MemberDoc[],
+    Boolean(actor.isCreator),
+    secret
+  );
+
   return {
-    members: attachOnlineStatus(
-      String(group._id),
-      members.map((m) => serializeMember(m as MemberDoc))
-    ),
+    members: attachOnlineStatus(String(group._id), pinView.members),
     messages: messages.map((msg) => serializeMessage(msg as MessageDoc)),
   };
 }
@@ -570,13 +651,16 @@ export async function createGroupRecord(input: {
 
   const now = new Date();
   const code = await generateUniqueCode();
+  const secret = await getSessionSecret();
   const pinHash = hashSecret(creatorPinStr);
+  const pinEnc = encryptPin(creatorPinStr, secret);
 
   const groupDoc = await GroupModel.create({
     code,
     title: cleanTitle,
     meetingNote: cleanNote,
     pinHash,
+    pinEnc,
     pinLength: creatorPinStr.length,
     usesIndividualPins,
     creatorName: cleanCreatorName,
@@ -594,6 +678,7 @@ export async function createGroupRecord(input: {
       phoneDisplay: m.phoneDisplay,
       phoneNorm: m.phoneNorm,
       pinHash: usesIndividualPins ? hashSecret(m.rawPin) : null,
+      pinEnc: usesIndividualPins ? encryptPin(m.rawPin, secret) : null,
       isCreator: m.isCreator,
       addedAt: now,
       lastSeenAt: m.isCreator ? now : null,
@@ -606,7 +691,7 @@ export async function createGroupRecord(input: {
     senderName: 'System',
     senderPhone: '',
     isSystem: true,
-    content: `Private group "${cleanTitle}" (${code}) created by ${cleanCreatorName} with ${memberDocs.length} ${
+    content: `Private group "${cleanTitle}" (#${code}) created by ${cleanCreatorName} with ${memberDocs.length} ${
       memberDocs.length === 1 ? 'person' : 'people'
     }.`,
     createdAt: now,
@@ -621,12 +706,17 @@ export async function createGroupRecord(input: {
     details: `Created group "${cleanTitle}" (${code}) with ${memberDocs.length} member(s).`,
   });
 
-  const serializedMembers = memberDocs.map((d) => serializeMember(d));
+  const creatorView = attachCreatorPinsIfAuthorized(
+    groupDoc.toObject() as GroupDoc,
+    memberDocs.map((d) => d.toObject() as MemberDoc),
+    true,
+    secret
+  );
   return {
     ok: true as const,
-    group: serializeGroup(groupDoc),
-    creatorMember: serializedMembers[0],
-    members: serializedMembers,
+    group: creatorView.group,
+    creatorMember: creatorView.members[0],
+    members: creatorView.members,
     messages: [serializeMessage(welcomeMsg)],
   };
 }
@@ -805,10 +895,11 @@ export async function authenticateMemberLogin(input: { phone?: string; pin?: str
   await MemberModel.updateOne({ _id: matchedMemberRef._id }, { $set: { lastSeenAt: now } });
   await GroupModel.updateOne({ _id: matchedGroup._id }, { $set: { updatedAt: now } });
 
-  const [updatedMember, allMembers, messages] = await Promise.all([
+  const [updatedMember, allMembers, messages, secret] = await Promise.all([
     MemberModel.findById(matchedMemberRef._id).lean(),
     MemberModel.find({ groupId: matchedGroup._id }).sort({ isCreator: -1, addedAt: 1 }).lean(),
     MessageModel.find({ groupId: matchedGroup._id }).sort({ createdAt: 1 }).limit(300).lean(),
+    matchedMemberRef.isCreator ? getSessionSecret() : Promise.resolve(''),
   ]);
 
   if (!updatedMember) {
@@ -830,11 +921,21 @@ export async function authenticateMemberLogin(input: { phone?: string; pin?: str
     details: `${updatedMember.name} (${updatedMember.phoneDisplay}) logged into group ${matchedGroup.code}.`,
   });
 
+  const view = attachCreatorPinsIfAuthorized(
+    matchedGroup,
+    allMembers as MemberDoc[],
+    Boolean(updatedMember.isCreator),
+    secret
+  );
+  const memberSelf =
+    view.members.find((m) => m.id === String(updatedMember._id)) ||
+    serializeMember(updatedMember as MemberDoc);
+
   return {
     ok: true as const,
-    group: serializeGroup(matchedGroup),
-    member: serializeMember(updatedMember as MemberDoc),
-    members: allMembers.map((m) => serializeMember(m as MemberDoc)),
+    group: view.group,
+    member: memberSelf,
+    members: view.members,
     messages: messages.map((msg) => serializeMessage(msg as MessageDoc)),
   };
 }
@@ -922,22 +1023,33 @@ export async function restoreGroupByCreator(input: { groupId: string; memberId: 
     details: `Creator ${creator.name} (${creator.phoneDisplay}) restored group "${group.title}" (${group.code}) within 30-day window.`,
   });
 
-  const [restoredGroup, updatedCreator, allMembers, messages] = await Promise.all([
+  const [restoredGroup, updatedCreator, allMembers, messages, secret] = await Promise.all([
     GroupModel.findById(group._id).lean(),
     MemberModel.findById(creator._id).lean(),
     MemberModel.find({ groupId: group._id }).sort({ isCreator: -1, addedAt: 1 }).lean(),
     MessageModel.find({ groupId: group._id }).sort({ createdAt: 1 }).limit(300).lean(),
+    getSessionSecret(),
   ]);
 
   if (!restoredGroup || !updatedCreator) {
     return { ok: false as const, statusCode: 404, code: 'NO_RECORD_FOUND', message: 'Restore failed.' };
   }
 
+  const creatorView = attachCreatorPinsIfAuthorized(
+    restoredGroup as GroupDoc,
+    allMembers as MemberDoc[],
+    true,
+    secret
+  );
+  const creatorSelf =
+    creatorView.members.find((m) => m.id === String(updatedCreator._id)) ||
+    serializeMember(updatedCreator as MemberDoc);
+
   return {
     ok: true as const,
-    group: serializeGroup(restoredGroup as GroupDoc),
-    member: serializeMember(updatedCreator as MemberDoc),
-    members: allMembers.map((m) => serializeMember(m as MemberDoc)),
+    group: creatorView.group,
+    member: creatorSelf,
+    members: creatorView.members,
     messages: messages.map((msg) => serializeMessage(msg as MessageDoc)),
   };
 }
@@ -954,15 +1066,25 @@ export async function getGroupSessionData(groupId: string, memberId: string) {
   const member = await MemberModel.findOne({ _id: memberId, groupId: group._id }).lean();
   if (!member) return null;
 
-  const [members, messages] = await Promise.all([
+  const [members, messages, secret] = await Promise.all([
     MemberModel.find({ groupId: group._id }).sort({ isCreator: -1, addedAt: 1 }).lean(),
     MessageModel.find({ groupId: group._id }).sort({ createdAt: 1 }).limit(300).lean(),
+    member.isCreator ? getSessionSecret() : Promise.resolve(''),
   ]);
 
+  const view = attachCreatorPinsIfAuthorized(
+    group as GroupDoc,
+    members as MemberDoc[],
+    Boolean(member.isCreator),
+    secret
+  );
+  const memberSelf =
+    view.members.find((m) => m.id === String(member._id)) || serializeMember(member as MemberDoc);
+
   return {
-    group: serializeGroup(group as GroupDoc),
-    member: serializeMember(member as MemberDoc),
-    members: members.map((m) => serializeMember(m as MemberDoc)),
+    group: view.group,
+    member: memberSelf,
+    members: view.members,
     messages: messages.map((msg) => serializeMessage(msg as MessageDoc)),
   };
 }
@@ -997,11 +1119,14 @@ export async function addMemberToGroup(input: {
   }
 
   let memberPinHash: string | null = null;
+  let memberPinEnc: string | null = null;
   if (group.usesIndividualPins) {
     if (!isValidPin(input.pin)) {
       return { ok: false as const, statusCode: 400, message: 'Please enter a 4-digit PIN for this person.' };
     }
-    memberPinHash = hashSecret(String(input.pin).trim());
+    const cleanMemberPin = String(input.pin).trim();
+    memberPinHash = hashSecret(cleanMemberPin);
+    memberPinEnc = encryptPin(cleanMemberPin, await getSessionSecret());
   }
 
   const currentCount = await MemberModel.countDocuments({ groupId: group._id });
@@ -1025,6 +1150,7 @@ export async function addMemberToGroup(input: {
     phoneDisplay,
     phoneNorm,
     pinHash: memberPinHash,
+    pinEnc: memberPinEnc,
     isCreator: false,
     addedAt: now,
   });
@@ -1050,10 +1176,19 @@ export async function addMemberToGroup(input: {
     details: `Added ${cleanName} (${phoneDisplay}) to ${group.code}.`,
   });
 
-  const allMembers = await MemberModel.find({ groupId: group._id }).sort({ isCreator: -1, addedAt: 1 }).lean();
+  const [allMembers, secret] = await Promise.all([
+    MemberModel.find({ groupId: group._id }).sort({ isCreator: -1, addedAt: 1 }).lean(),
+    getSessionSecret(),
+  ]);
+  const creatorView = attachCreatorPinsIfAuthorized(
+    group as GroupDoc,
+    allMembers as MemberDoc[],
+    true,
+    secret
+  );
   return {
     ok: true as const,
-    members: allMembers.map((m) => serializeMember(m as MemberDoc)),
+    members: creatorView.members,
     systemMessage: serializeMessage(sysMsg),
   };
 }
@@ -1063,21 +1198,41 @@ export async function addMessageRecord(input: {
   memberId?: string | null;
   senderName: string;
   senderPhone?: string;
-  content: string;
+  content?: string;
+  imageUrl?: string | null;
   isSystem?: boolean;
 }) {
   await connectDB();
   if (!Types.ObjectId.isValid(input.groupId)) {
-    return { ok: false as const, message: 'Invalid group.' };
+    return { ok: false as const, statusCode: 400, message: 'Invalid group.' };
   }
   const group = await GroupModel.findOne({ _id: input.groupId, status: 'active' }).select('_id').lean();
   if (!group) {
-    return { ok: false as const, message: 'Chat has been deleted or does not exist.' };
+    return { ok: false as const, statusCode: 404, message: 'Chat has been deleted or does not exist.' };
   }
 
-  const text = String(input.content || '').trim().slice(0, 1200);
-  if (!text) {
-    return { ok: false as const, message: 'Message cannot be empty.' };
+  const rawText = String(input.content || '').trim();
+  const wordCount = countWords(rawText);
+  if (wordCount > MAX_MESSAGE_WORDS) {
+    return {
+      ok: false as const,
+      statusCode: 400,
+      message: `Message cannot exceed ${MAX_MESSAGE_WORDS} words (currently ${wordCount} words).`,
+    };
+  }
+  const text = rawText.slice(0, 6000);
+
+  let cleanImageUrl: string | null = null;
+  if (typeof input.imageUrl === 'string' && input.imageUrl.trim()) {
+    const candidate = input.imageUrl.trim();
+    if (!/^https?:\/\/[^\s]{6,600}$/i.test(candidate)) {
+      return { ok: false as const, statusCode: 400, message: 'Invalid photo URL.' };
+    }
+    cleanImageUrl = candidate;
+  }
+
+  if (!text && !cleanImageUrl) {
+    return { ok: false as const, statusCode: 400, message: 'Please type a message or attach a photo.' };
   }
 
   const now = new Date();
@@ -1088,6 +1243,7 @@ export async function addMessageRecord(input: {
     senderPhone: input.senderPhone || '',
     isSystem: Boolean(input.isSystem),
     content: text,
+    imageUrl: cleanImageUrl,
     createdAt: now,
   });
 
@@ -1097,6 +1253,70 @@ export async function addMessageRecord(input: {
   }
 
   return { ok: true as const, message: serializeMessage(msgDoc) };
+}
+
+export async function exportGroupChatForCreator(input: { groupId: string; memberId: string }) {
+  await connectDB();
+  if (!Types.ObjectId.isValid(input.groupId) || !Types.ObjectId.isValid(input.memberId)) {
+    return { ok: false as const, statusCode: 400, message: 'Invalid request.' };
+  }
+
+  const group = await GroupModel.findOne({ _id: input.groupId, status: 'active' }).lean();
+  if (!group) {
+    return { ok: false as const, statusCode: 404, message: 'Active group not found.' };
+  }
+
+  const actor = await MemberModel.findOne({ _id: input.memberId, groupId: group._id }).lean();
+  if (!actor || !actor.isCreator) {
+    return { ok: false as const, statusCode: 403, message: 'Only the group creator can download this chat.' };
+  }
+
+  const [members, messages, secret] = await Promise.all([
+    MemberModel.find({ groupId: group._id }).sort({ isCreator: -1, addedAt: 1 }).lean(),
+    MessageModel.find({ groupId: group._id }).sort({ createdAt: 1 }).lean(),
+    getSessionSecret(),
+  ]);
+
+  const view = attachCreatorPinsIfAuthorized(group as GroupDoc, members as MemberDoc[], true, secret);
+  const lines: string[] = [
+    `Pin2Meet Chat Export`,
+    `Group ID: ${view.group.code}`,
+    `Group Name: ${view.group.title}`,
+    ...(view.group.meetingNote ? [`Meetup Spot: ${view.group.meetingNote}`] : []),
+    `Creator: ${view.group.creatorName} (${view.group.creatorPhone})`,
+    `Exported At: ${new Date().toISOString()}`,
+    `Total People: ${view.members.length}`,
+    '',
+    '--- PEOPLE LIST ---',
+    ...view.members.map((m, i) => {
+      const role = m.isCreator ? ' [Creator]' : '';
+      const pinInfo = m.memberPin ? ` | PIN: ${m.memberPin}` : '';
+      return `${i + 1}. ${m.name}${role} - ${m.phone}${pinInfo}`;
+    }),
+    '',
+    '--- CHAT MESSAGES ---',
+    ...messages.map((msg) => {
+      const dt = new Date(toMs(msg.createdAt)).toISOString().replace('T', ' ').slice(0, 16);
+      const sender = msg.isSystem
+        ? 'System'
+        : msg.senderPhone
+          ? `${msg.senderName} (${msg.senderPhone})`
+          : msg.senderName;
+      const bodyParts = [
+        ...(msg.content ? [msg.content] : []),
+        ...(msg.imageUrl ? [`[Photo: ${msg.imageUrl}]`] : []),
+      ];
+      return `[${dt}] ${sender}: ${bodyParts.join(' ')}`;
+    }),
+    '',
+  ];
+
+  return {
+    ok: true as const,
+    code: view.group.code,
+    filename: `pin2meet-chat-${view.group.code}.txt`,
+    text: lines.join('\n'),
+  };
 }
 
 export async function softDeleteGroup(input: {
@@ -1232,16 +1452,6 @@ export async function restoreGroupFromBin(groupId: string) {
     }
   );
 
-  await MessageModel.create({
-    groupId: group._id,
-    memberId: null,
-    senderName: 'System',
-    senderPhone: '',
-    isSystem: true,
-    content: 'This group chat was restored from the Bin by Super Admin.',
-    createdAt: now,
-  });
-
   await logAudit({
     eventType: 'group_restored',
     groupId: String(group._id),
@@ -1320,6 +1530,7 @@ export async function resetGroupPinByAdmin(groupId: string, newPin?: string) {
   }
 
   const pinStr = String(newPin).trim();
+  const secret = await getSessionSecret();
   const now = new Date();
 
   await GroupModel.updateOne(
@@ -1327,13 +1538,14 @@ export async function resetGroupPinByAdmin(groupId: string, newPin?: string) {
     {
       $set: {
         pinHash: hashSecret(pinStr),
+        pinEnc: encryptPin(pinStr, secret),
         pinLength: pinStr.length,
         usesIndividualPins: false,
         updatedAt: now,
       },
     }
   );
-  await MemberModel.updateMany({ groupId: group._id }, { $set: { pinHash: null } });
+  await MemberModel.updateMany({ groupId: group._id }, { $set: { pinHash: null, pinEnc: null } });
 
   const sysMsg = await MessageModel.create({
     groupId: group._id,

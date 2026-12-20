@@ -6,6 +6,7 @@ class GroupInfo {
     required this.meetingNote,
     required this.pinLength,
     this.usesIndividualPins = false,
+    this.sharedPin,
     required this.creatorName,
     required this.creatorPhone,
     required this.status,
@@ -17,6 +18,7 @@ class GroupInfo {
   final String meetingNote;
   final int pinLength;
   final bool usesIndividualPins;
+  final String? sharedPin;
   final String creatorName;
   final String creatorPhone;
   final String status;
@@ -29,6 +31,7 @@ class GroupInfo {
       meetingNote: json['meetingNote']?.toString() ?? '',
       pinLength: (json['pinLength'] as num?)?.toInt() ?? 4,
       usesIndividualPins: json['usesIndividualPins'] == true,
+      sharedPin: json['sharedPin']?.toString(),
       creatorName: json['creatorName']?.toString() ?? '',
       creatorPhone: json['creatorPhone']?.toString() ?? '',
       status: json['status']?.toString() ?? 'active',
@@ -42,6 +45,7 @@ class MemberInfo {
     required this.groupId,
     required this.name,
     required this.phone,
+    this.memberPin,
     required this.isCreator,
     required this.online,
   });
@@ -50,6 +54,7 @@ class MemberInfo {
   final String groupId;
   final String name;
   final String phone;
+  final String? memberPin;
   final bool isCreator;
   final bool online;
 
@@ -59,6 +64,7 @@ class MemberInfo {
       groupId: groupId,
       name: name,
       phone: phone,
+      memberPin: memberPin,
       isCreator: isCreator,
       online: online ?? this.online,
     );
@@ -70,6 +76,7 @@ class MemberInfo {
       groupId: json['groupId']?.toString() ?? '',
       name: json['name']?.toString() ?? '',
       phone: json['phone']?.toString() ?? '',
+      memberPin: json['memberPin']?.toString(),
       isCreator: json['isCreator'] == true,
       online: json['online'] == true,
     );
@@ -85,6 +92,7 @@ class ChatMessage {
     required this.senderPhone,
     required this.isSystem,
     required this.content,
+    this.imageUrl,
     required this.createdAt,
   });
 
@@ -95,6 +103,7 @@ class ChatMessage {
   final String senderPhone;
   final bool isSystem;
   final String content;
+  final String? imageUrl;
   final int createdAt;
 
   factory ChatMessage.fromJson(Map<String, dynamic> json) {
@@ -106,6 +115,7 @@ class ChatMessage {
       senderPhone: json['senderPhone']?.toString() ?? '',
       isSystem: json['isSystem'] == true,
       content: json['content']?.toString() ?? '',
+      imageUrl: json['imageUrl']?.toString(),
       createdAt: (json['createdAt'] as num?)?.toInt() ?? 0,
     );
   }

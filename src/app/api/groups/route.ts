@@ -6,12 +6,20 @@ import {
   getSessionSecret,
 } from '@/lib/models';
 import { notifyAdminRefresh } from '@/lib/presence';
+import { enforceRateLimit } from '@/lib/routeAuth';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 export async function POST(req: NextRequest) {
   try {
+    const limited = enforceRateLimit(req, 'create-group', {
+      windowMs: 10 * 60 * 1000,
+      max: 15,
+      message: 'Too many groups created recently. Please wait a few minutes.',
+    });
+    if (limited) return limited;
+
     const body = (await req.json()) as {
       title?: string;
       meetingNote?: string;

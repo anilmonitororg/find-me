@@ -1,13 +1,36 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import {
   ADMIN_COOKIE_NAME,
+  checkRateLimit,
   extractBearerToken,
+  getClientIp,
   parseCookies,
   verifyToken,
   type AdminTokenPayload,
   type MemberTokenPayload,
 } from './auth';
 import { getGroupSessionData, getSessionSecret } from './models';
+
+export function enforceRateLimit(
+  req: NextRequest,
+  bucketPrefix: string,
+  {
+    windowMs = 60_000,
+    max = 60,
+    keySuffix = '',
+    message = 'Too many requests. Please slow down and try again shortly.',
+  }: { windowMs?: number; max?: number; keySuffix?: string; message?: string } = {}
+): NextResponse | null {
+  const ip = getClientIp(req.headers);
+  const key = keySuffix ? `${bucketPrefix}:${ip}:${keySuffix}` : `${bucketPrefix}:${ip}`;
+  if (!checkRateLimit(key, { windowMs, max })) {
+    return NextResponse.json(
+      { ok: false, code: 'RATE_LIMITED', message },
+      { status: 429 }
+    );
+  }
+  return null;
+}
 
 export async function requireMemberSession(req: NextRequest) {
   const token = extractBearerToken(req.headers.get('authorization'));
@@ -65,6 +88,18 @@ export async function requireMemberSession(req: NextRequest) {
 }
 
 export async function requireAdminSession(req: NextRequest) {
+  const limited = enforceRateLimit(req, 'admin-api', {
+    windowMs: 60_000,
+    max: 120,
+    message: 'Too many admin requests. Please slow down briefly.',
+  });
+  if (limited) {
+    return {
+      ok: false as const,
+      response: limited,
+    };
+  }
+
   const cookies = parseCookies(req.headers.get('cookie'));
   const bearer = extractBearerToken(req.headers.get('authorization'));
   const token = cookies[ADMIN_COOKIE_NAME] || bearer;

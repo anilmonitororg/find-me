@@ -196,7 +196,8 @@ class FindMeApiService {
 
   Future<ChatMessage> sendMessageRest({
     required String token,
-    required String content,
+    String content = '',
+    String? imageUrl,
   }) async {
     final res = await _client
         .post(
@@ -205,7 +206,11 @@ class FindMeApiService {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer $token',
           },
-          body: jsonEncode({'content': content.trim()}),
+          body: jsonEncode({
+            'content': content.trim(),
+            if (imageUrl != null && imageUrl.trim().isNotEmpty)
+              'imageUrl': imageUrl.trim(),
+          }),
         )
         .timeout(_timeout);
 
@@ -214,6 +219,54 @@ class FindMeApiService {
       _throwApiError(res, data);
     }
     return ChatMessage.fromJson(data['message'] as Map<String, dynamic>);
+  }
+
+  Future<String> uploadPhoto({
+    required String token,
+    required List<int> bytes,
+    required String filename,
+  }) async {
+    final request = http.MultipartRequest('POST', _uri('/api/groups/upload'))
+      ..headers['Authorization'] = 'Bearer $token'
+      ..files.add(http.MultipartFile.fromBytes('file', bytes, filename: filename));
+
+    final streamed = await _client.send(request).timeout(const Duration(seconds: 30));
+    final res = await http.Response.fromStream(streamed);
+    final data = _decodeJson(res);
+    if (res.statusCode >= 400 || data['ok'] != true || data['imageUrl'] == null) {
+      _throwApiError(res, data);
+    }
+    return data['imageUrl'].toString();
+  }
+
+  Future<Uri> requestExportDownloadUrl(String token) async {
+    final res = await _client
+        .post(
+          _uri('/api/groups/export'),
+          headers: {'Authorization': 'Bearer $token'},
+        )
+        .timeout(_timeout);
+
+    final data = _decodeJson(res);
+    if (res.statusCode >= 400 || data['ok'] != true || data['downloadPath'] == null) {
+      _throwApiError(res, data);
+    }
+    return Uri.parse('$_baseUrl${data['downloadPath']}');
+  }
+
+  Future<String> fetchExportChatText(String token) async {
+    final res = await _client
+        .get(
+          _uri('/api/groups/export'),
+          headers: {'Authorization': 'Bearer $token'},
+        )
+        .timeout(_timeout);
+
+    if (res.statusCode >= 400) {
+      final data = _decodeJson(res);
+      _throwApiError(res, data);
+    }
+    return res.body;
   }
 
   Future<void> deleteCurrentChat(String token) async {
