@@ -100,8 +100,8 @@ export const HOME_TEXT: Record<
     heroIntroAfterUrl: 'from any phone to call or chat live.',
     tabJoin: 'Open My Chat',
     tabCreate: 'Create Group',
-    joinTitle: 'Find Your Group & Open Chat',
-    joinSubtitle: 'Enter your saved 10-digit phone number and 4-digit PIN.',
+    joinTitle: 'Open Private Chat',
+    joinSubtitle: 'Enter your 10-digit phone number and 4-digit PIN.',
     nextBtn: 'Next',
     features: [
       {
@@ -238,8 +238,8 @@ export const HOME_TEXT: Record<
     heroIntroAfterUrl: 'खोलकर तुरंत कॉल या लाइव चैट करें।',
     tabJoin: 'चैट खोलें',
     tabCreate: 'ग्रुप बनाएं',
-    joinTitle: 'अपना ग्रुप खोजें और चैट खोलें',
-    joinSubtitle: 'अपना सेव किया गया 10-अंकों का मोबाइल नंबर और 4-अंक का PIN डालें।',
+    joinTitle: 'प्राइवेट चैट खोलें',
+    joinSubtitle: 'अपना 10-अंकों का फ़ोन नंबर और 4-अंक का PIN डालें।',
     nextBtn: 'अगला',
     features: [
       {
@@ -511,19 +511,16 @@ export const FOOTER_TEXT: Record<
     copyrightSuffix: string;
     about: string;
     privacy: string;
-    help: string;
   }
 > = {
   en: {
     copyrightSuffix: 'All rights reserved.',
     about: 'About',
     privacy: 'Privacy Policy',
-    help: 'Help',
   },
   hi: {
     copyrightSuffix: 'सर्वाधिकार सुरक्षित।',
     about: 'हमारे बारे में',
     privacy: 'प्राइवेसी पॉलिसी',
-    help: 'सहायता',
   },
 };

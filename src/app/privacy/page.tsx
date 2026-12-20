@@ -20,34 +20,30 @@ export default function PrivacyPolicyPage() {
   const effectiveDate = 'December 20, 2026';
 
   return (
-    <div className="min-h-[100dvh] flex flex-col bg-slate-50 text-slate-900">
-      <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/90 backdrop-blur-md">
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
-          <Link href="/" className="flex items-center gap-2.5">
-            <BrandLogo size={36} />
-            <div>
-              <span className="text-base font-extrabold tracking-tight text-slate-900">
-                Pin2Meet
-              </span>
-              <p className="text-[11px] text-slate-500">Privacy &amp; Safety</p>
-            </div>
-          </Link>
-
-          <Link
-            href="/"
-            className="rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 px-3.5 py-2 text-xs font-bold text-slate-700 transition"
-          >
-            ← Back to Pin2Meet
+    <div className="min-h-[100dvh] flex flex-col bg-white text-slate-900">
+      <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/95 backdrop-blur-md">
+        <div className="max-w-4xl mx-auto px-3.5 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-3">
+          <Link href="/" className="flex items-center gap-2 min-w-0">
+            <BrandLogo size={36} className="drop-shadow-xs shrink-0" />
+            <span className="text-base sm:text-lg font-extrabold tracking-tight text-slate-900 truncate">
+              Pin2Meet
+            </span>
           </Link>
         </div>
       </header>
 
-      <main className="flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-12">
-        <article className="rounded-3xl bg-white border border-slate-200 shadow-sm p-6 sm:p-10 space-y-8">
-          <div className="border-b border-slate-200 pb-6 space-y-2">
-            <span className="inline-flex items-center rounded-full bg-teal-50 border border-teal-200 px-3 py-1 text-xs font-bold text-teal-800">
-              Legal &amp; Data Protection
-            </span>
+      <main className="flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 py-5 sm:py-9 space-y-5">
+        <div>
+          <Link
+            href="/"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 px-3 py-1.5 text-xs font-bold text-slate-700 transition"
+          >
+            ← Back to Pin2Meet
+          </Link>
+        </div>
+
+        <article className="space-y-8">
+          <div className="border-b border-slate-200 pb-5 space-y-2">
             <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
               Privacy Policy for Pin2Meet
             </h1>
@@ -304,8 +300,8 @@ export default function PrivacyPolicyPage() {
             </p>
           </section>
 
-          <section className="rounded-2xl border border-teal-200 bg-teal-50/70 p-5 space-y-2 text-sm text-slate-800">
-            <h2 className="text-base font-bold text-teal-950">11. Contact Information</h2>
+          <section className="border-t border-slate-200 pt-5 space-y-2 text-sm text-slate-800">
+            <h2 className="text-base font-bold text-slate-900">11. Contact Information</h2>
             <p>
               For privacy questions, support, abuse reports, or permanent data deletion requests,
               contact the Pin2Meet team:

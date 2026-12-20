@@ -392,11 +392,11 @@ export default function PublicApp() {
                   <form onSubmit={handleJoinSubmit} className="space-y-4">
                     <div>
                       <div className="flex items-center justify-between mb-1.5">
-                        <label className="block text-xs font-bold uppercase tracking-wider text-slate-700">
-                          Your Phone Number
+                        <label className="block text-xs font-semibold text-slate-700">
+                          {lang === 'hi' ? 'फ़ोन नंबर' : 'Phone Number'}
                         </label>
                         <span className="text-[11px] font-mono text-slate-400">
-                          {joinPhone.length}/10 digits
+                          {joinPhone.length}/10
                         </span>
                       </div>
                       <div className="relative">
@@ -410,19 +410,19 @@ export default function PublicApp() {
                           autoComplete="tel-national"
                           value={joinPhone}
                           onChange={(e) => setJoinPhone(cleanPhoneInput(e.target.value))}
-                          placeholder="Phone number"
-                          className="w-full rounded-xl border border-slate-300 bg-slate-50 pl-10 pr-4 py-3.5 text-base sm:text-sm font-mono text-slate-900 outline-none focus:bg-white focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20"
+                          placeholder={lang === 'hi' ? '10-अंकों का फ़ोन नंबर' : 'Phone number'}
+                          className="w-full rounded-xl border border-slate-300 bg-white [&:-webkit-autofill]:shadow-[inset_0_0_0_1000px_#ffffff] pl-10 pr-4 py-3 text-base sm:text-sm font-mono text-slate-900 placeholder:font-sans placeholder:text-slate-400 outline-none focus:border-teal-600 focus:ring-2 focus:ring-teal-500/15"
                         />
                       </div>
                     </div>
 
                     <div>
                       <div className="flex items-center justify-between mb-1.5">
-                        <label className="block text-xs font-bold uppercase tracking-wider text-slate-700">
-                          Group PIN (4 Digits)
+                        <label className="block text-xs font-semibold text-slate-700">
+                          {lang === 'hi' ? '4-अंक का PIN' : '4-Digit PIN'}
                         </label>
                         <span className="text-[11px] font-mono text-slate-400">
-                          {joinPin.length}/4 digits
+                          {joinPin.length}/4
                         </span>
                       </div>
                       <div className="relative">
@@ -435,8 +435,8 @@ export default function PublicApp() {
                           required
                           value={joinPin}
                           onChange={(e) => setJoinPin(e.target.value.replace(/\D/g, '').slice(0, 4))}
-                          placeholder="Enter 4-digit PIN"
-                          className="w-full rounded-xl border border-slate-300 bg-slate-50 pl-10 pr-12 py-3.5 text-base sm:text-sm font-mono tracking-[0.25em] text-slate-900 outline-none focus:bg-white focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20"
+                          placeholder={lang === 'hi' ? '4-अंक का PIN डालें' : 'Enter 4-digit PIN'}
+                          className="w-full rounded-xl border border-slate-300 bg-white [&:-webkit-autofill]:shadow-[inset_0_0_0_1000px_#ffffff] pl-10 pr-12 py-3 text-base sm:text-sm font-mono tracking-[0.25em] placeholder:tracking-normal placeholder:font-sans placeholder:font-normal placeholder:text-slate-400 text-slate-900 outline-none focus:border-teal-600 focus:ring-2 focus:ring-teal-500/15"
                         />
                         <button
                           type="button"
@@ -557,23 +557,31 @@ export default function PublicApp() {
                     <button
                       type="submit"
                       disabled={joining}
-                      className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-teal-600 px-5 py-3.5 text-sm font-bold text-white shadow-sm hover:bg-teal-700 active:scale-[0.99] disabled:opacity-60 transition cursor-pointer"
+                      className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-teal-600 px-5 py-3 text-sm font-bold text-white shadow-sm hover:bg-teal-700 active:scale-[0.99] disabled:opacity-60 transition cursor-pointer"
                     >
-                      <span>{joining ? 'Unlocking Chat...' : 'Unlock & Open Private Chat'}</span>
+                      <span>
+                        {joining
+                          ? lang === 'hi'
+                            ? 'चैट खुल रही है...'
+                            : 'Opening Chat...'
+                          : lang === 'hi'
+                            ? 'चैट खोलें'
+                            : 'Open Chat'}
+                      </span>
                       <ArrowRight className="h-4 w-4" />
                     </button>
                   </form>
 
-                  <div className="rounded-2xl bg-slate-50 border border-slate-200/80 p-3 sm:p-3.5 flex flex-wrap items-center justify-between gap-2">
+                  <div className="rounded-xl bg-slate-50/80 border border-slate-200 px-3.5 py-2.5 flex items-center justify-between gap-2">
                     <p className="text-xs text-slate-600">
-                      Haven&apos;t added your group&apos;s numbers yet?
+                      {lang === 'hi' ? 'ग्रुप नहीं बना है?' : 'No group yet?'}
                     </p>
                     <button
                       type="button"
                       onClick={() => setActiveTab('create')}
-                      className="shrink-0 text-xs font-bold text-teal-700 hover:text-teal-800 underline cursor-pointer"
+                      className="shrink-0 text-xs font-bold text-teal-700 hover:text-teal-800 no-underline cursor-pointer"
                     >
-                      Add People Now →
+                      {lang === 'hi' ? 'नया ग्रुप बनाएं →' : 'Create Group →'}
                     </button>
                   </div>
                 </div>
@@ -697,10 +705,17 @@ export default function PublicApp() {
                   </h3>
                 </div>
                 <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">{step.summary}</p>
-                <ul className="space-y-1.5 pt-0.5 border-t border-slate-100 text-xs text-slate-600 leading-relaxed">
+                <ul className="space-y-1.5 pt-1 border-t border-slate-100 text-xs text-slate-600 leading-relaxed">
                   {step.points.map((pt, idx) => (
                     <li key={idx} className="flex items-start gap-2">
-                      <span className="mt-1.5 h-1.5 w-1.5 rounded-full bg-teal-500 shrink-0" />
+                      <svg
+                        className="mt-[5px] h-1.5 w-1.5 shrink-0 text-teal-600"
+                        viewBox="0 0 8 8"
+                        fill="currentColor"
+                        aria-hidden="true"
+                      >
+                        <circle cx="4" cy="4" r="4" />
+                      </svg>
                       <span>{pt}</span>
                     </li>
                   ))}
@@ -780,7 +795,6 @@ export default function PublicApp() {
         <section className="space-y-3.5 pt-2">
           <div>
             <h2 className="text-lg sm:text-xl font-bold text-slate-900">{t.faqTitle}</h2>
-            <p className="text-xs sm:text-sm text-slate-500 mt-0.5">{t.faqSubtitle}</p>
           </div>
 
           <div className="space-y-2.5">

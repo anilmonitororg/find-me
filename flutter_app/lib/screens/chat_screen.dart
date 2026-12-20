@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
@@ -797,12 +798,12 @@ class _ChatScreenState extends State<ChatScreen> {
           ),
         ],
       ),
-      body: Stack(
+      body: Column(
         children: [
-          Column(
-            children: [
-              Expanded(
-                child: RepaintBoundary(
+          Expanded(
+            child: Stack(
+              children: [
+                RepaintBoundary(
                   child: ListView.builder(
                     controller: _scrollController,
                     physics: const ClampingScrollPhysics(),
@@ -849,153 +850,167 @@ class _ChatScreenState extends State<ChatScreen> {
                     },
                   ),
                 ),
-              ),
-              RepaintBoundary(
-                child: Container(
-                  color: Colors.white,
-                  padding: const EdgeInsets.only(top: 6),
-                  child: SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    physics: const ClampingScrollPhysics(),
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                    child: Row(
-                      children: [
-                        for (var i = 0; i < _quickPhrases.length; i++) ...[
-                          if (i > 0) const SizedBox(width: 6),
-                          ActionChip(
-                            label: Text(
-                              _quickPhrases[i],
-                              style: const TextStyle(fontSize: 12),
-                            ),
-                            backgroundColor: const Color(0xFFF8FAFC),
-                            side: const BorderSide(color: Color(0xFFE2E8F0)),
-                            padding: const EdgeInsets.symmetric(horizontal: 6),
-                            onPressed: () => _sendMessage(_quickPhrases[i]),
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-              SafeArea(
-                top: false,
-                child: Container(
-                  color: Colors.white,
-                  padding: const EdgeInsets.fromLTRB(6, 6, 10, 8),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      ValueListenableBuilder<int>(
-                        valueListenable: _wordCountNotifier,
-                        builder: (_, count, _) {
-                          if (count <= maxMessageWords) {
-                            return const SizedBox.shrink();
-                          }
-                          return Padding(
-                            padding: const EdgeInsets.only(right: 6, bottom: 4),
-                            child: Text(
-                              '$count / $maxMessageWords words',
-                              style: const TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w600,
-                                color: Color(0xFFE11D48),
-                              ),
-                            ),
-                          );
-                        },
+                ValueListenableBuilder<bool>(
+                  valueListenable: _showJumpToBottomNotifier,
+                  builder: (_, showJump, _) {
+                    if (!showJump) return const SizedBox.shrink();
+                    return Positioned(
+                      right: 16,
+                      bottom: 12,
+                      child: FloatingActionButton.small(
+                        onPressed: () => _scrollToBottom(),
+                        backgroundColor: Colors.white,
+                        foregroundColor: const Color(0xFF0D9488),
+                        child: const Icon(Icons.keyboard_arrow_down_rounded),
                       ),
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.center,
-                        children: [
-                          IconButton(
-                            key: const Key('chat_attach_photo_btn'),
-                            tooltip: 'Attach Photo',
-                            visualDensity: VisualDensity.compact,
-                            onPressed: _uploadingPhoto ? null : _pickAndUploadPhoto,
-                            icon: _uploadingPhoto
-                                ? const SizedBox(
-                                    width: 18,
-                                    height: 18,
-                                    child: CircularProgressIndicator(strokeWidth: 2),
-                                  )
-                                : const Icon(
-                                    Icons.attach_file_rounded,
-                                    size: 21,
-                                    color: Color(0xFF475569),
-                                  ),
-                          ),
-                          Expanded(
-                            child: TextField(
-                              key: const Key('chat_message_field'),
-                              controller: _msgController,
-                              focusNode: _msgFocusNode,
-                              maxLines: 1,
-                              textCapitalization: TextCapitalization.sentences,
-                              textInputAction: TextInputAction.send,
-                              onSubmitted: (_) => _sendMessage(),
-                              decoration: InputDecoration(
-                                hintText: 'Message ${widget.session.group.title}...',
-                                isDense: true,
-                                filled: true,
-                                fillColor: const Color(0xFFF8FAFC),
-                                contentPadding: const EdgeInsets.symmetric(
-                                  horizontal: 14,
-                                  vertical: 10,
-                                ),
-                                border: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(24),
-                                  borderSide: const BorderSide(color: Color(0xFFCBD5E1)),
-                                ),
-                                enabledBorder: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(24),
-                                  borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
-                                ),
-                                focusedBorder: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(24),
-                                  borderSide: const BorderSide(
-                                    color: Color(0xFF0D9488),
-                                    width: 1.5,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 6),
-                          ValueListenableBuilder<int>(
-                            valueListenable: _wordCountNotifier,
-                            builder: (_, count, _) => IconButton.filled(
-                              key: const Key('chat_send_btn'),
-                              style: IconButton.styleFrom(
-                                padding: const EdgeInsets.all(10),
-                              ),
-                              onPressed: count > maxMessageWords
-                                  ? null
-                                  : () => _sendMessage(),
-                              icon: const Icon(Icons.send_rounded, size: 20),
-                            ),
-                          ),
-                        ],
+                    );
+                  },
+                ),
+              ],
+            ),
+          ),
+          RepaintBoundary(
+            child: Container(
+              color: Colors.white,
+              padding: const EdgeInsets.only(top: 6),
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                physics: const ClampingScrollPhysics(),
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                child: Row(
+                  children: [
+                    for (var i = 0; i < _quickPhrases.length; i++) ...[
+                      if (i > 0) const SizedBox(width: 6),
+                      ActionChip(
+                        label: Text(
+                          _quickPhrases[i],
+                          style: const TextStyle(fontSize: 12),
+                        ),
+                        backgroundColor: const Color(0xFFF8FAFC),
+                        side: const BorderSide(color: Color(0xFFE2E8F0)),
+                        padding: const EdgeInsets.symmetric(horizontal: 6),
+                        onPressed: () => _sendMessage(_quickPhrases[i]),
                       ),
                     ],
-                  ),
+                  ],
                 ),
               ),
-            ],
+            ),
           ),
-          ValueListenableBuilder<bool>(
-            valueListenable: _showJumpToBottomNotifier,
-            builder: (_, showJump, _) {
-              if (!showJump) return const SizedBox.shrink();
-              return Positioned(
-                right: 16,
-                bottom: 116,
-                child: FloatingActionButton.small(
-                  onPressed: () => _scrollToBottom(),
-                  backgroundColor: Colors.white,
-                  foregroundColor: const Color(0xFF0D9488),
-                  child: const Icon(Icons.keyboard_arrow_down_rounded),
+          Builder(
+            builder: (composerContext) {
+              final dpr = MediaQuery.devicePixelRatioOf(composerContext);
+              final rawView = View.of(composerContext);
+              final rawViewInsetsBottom = rawView.viewInsets.bottom / dpr;
+              final rawViewPaddingBottom = rawView.viewPadding.bottom / dpr;
+              final mediaPaddingBottom = MediaQuery.paddingOf(composerContext).bottom;
+              final bottomNavPadding = rawViewInsetsBottom > 0
+                  ? mediaPaddingBottom
+                  : math.max(mediaPaddingBottom, rawViewPaddingBottom);
+
+              return Container(
+                key: const Key('chat_composer_bar'),
+                decoration: const BoxDecoration(
+                  color: Colors.white,
+                  border: Border(top: BorderSide(color: Color(0xFFE2E8F0))),
+                ),
+                padding: EdgeInsets.fromLTRB(6, 6, 10, 8 + bottomNavPadding),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    ValueListenableBuilder<int>(
+                      valueListenable: _wordCountNotifier,
+                      builder: (_, count, _) {
+                        if (count <= maxMessageWords) {
+                          return const SizedBox.shrink();
+                        }
+                        return Padding(
+                          padding: const EdgeInsets.only(right: 6, bottom: 4),
+                          child: Text(
+                            '$count / $maxMessageWords words',
+                            style: const TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                              color: Color(0xFFE11D48),
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        IconButton(
+                          key: const Key('chat_attach_photo_btn'),
+                          tooltip: 'Attach Photo',
+                          visualDensity: VisualDensity.compact,
+                          onPressed: _uploadingPhoto ? null : _pickAndUploadPhoto,
+                          icon: _uploadingPhoto
+                              ? const SizedBox(
+                                  width: 18,
+                                  height: 18,
+                                  child: CircularProgressIndicator(strokeWidth: 2),
+                                )
+                              : const Icon(
+                                  Icons.attach_file_rounded,
+                                  size: 21,
+                                  color: Color(0xFF475569),
+                                ),
+                        ),
+                        Expanded(
+                          child: TextField(
+                            key: const Key('chat_message_field'),
+                            controller: _msgController,
+                            focusNode: _msgFocusNode,
+                            maxLines: 1,
+                            textCapitalization: TextCapitalization.sentences,
+                            textInputAction: TextInputAction.send,
+                            onSubmitted: (_) => _sendMessage(),
+                            decoration: InputDecoration(
+                              hintText: 'Message ${widget.session.group.title}...',
+                              isDense: true,
+                              filled: true,
+                              fillColor: const Color(0xFFF8FAFC),
+                              contentPadding: const EdgeInsets.symmetric(
+                                horizontal: 14,
+                                vertical: 10,
+                              ),
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(24),
+                                borderSide: const BorderSide(color: Color(0xFFCBD5E1)),
+                              ),
+                              enabledBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(24),
+                                borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+                              ),
+                              focusedBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(24),
+                                borderSide: const BorderSide(
+                                  color: Color(0xFF0D9488),
+                                  width: 1.5,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        ValueListenableBuilder<int>(
+                          valueListenable: _wordCountNotifier,
+                          builder: (_, count, _) => IconButton.filled(
+                            key: const Key('chat_send_btn'),
+                            style: IconButton.styleFrom(
+                              padding: const EdgeInsets.all(10),
+                            ),
+                            onPressed: count > maxMessageWords
+                                ? null
+                                : () => _sendMessage(),
+                            icon: const Icon(Icons.send_rounded, size: 20),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
                 ),
               );
             },

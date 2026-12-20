@@ -704,4 +704,74 @@ void main() {
       }
     },
   );
+
+  testWidgets('Chat input sits cleanly above Android bottom navigation bar insets', (
+    WidgetTester tester,
+  ) async {
+    final dpr = tester.view.devicePixelRatio;
+    tester.view.padding = FakeViewPadding(bottom: 48 * dpr);
+    tester.view.viewPadding = FakeViewPadding(bottom: 48 * dpr);
+    addTearDown(() {
+      tester.view.resetPadding();
+      tester.view.resetViewPadding();
+    });
+
+    final mockClient = MockClient((request) async {
+      if (request.url.path == '/api/groups/login') {
+        return http.Response(
+          jsonEncode({
+            'ok': true,
+            'token': 'nav-test-token',
+            'group': {
+              'id': 'grp_nav',
+              'code': '009',
+              'title': 'Nav Safe Chat',
+              'meetingNote': '',
+              'pinLength': 4,
+              'creatorName': 'Rahul',
+              'creatorPhone': '9876543210',
+              'status': 'active',
+            },
+            'member': {
+              'id': 'mem1',
+              'groupId': 'grp_nav',
+              'name': 'Rahul',
+              'phone': '9876543210',
+              'isCreator': true,
+              'online': true,
+            },
+            'members': [
+              {
+                'id': 'mem1',
+                'groupId': 'grp_nav',
+                'name': 'Rahul',
+                'phone': '9876543210',
+                'isCreator': true,
+                'online': true,
+              },
+            ],
+            'messages': const [],
+          }),
+          200,
+        );
+      }
+      return http.Response('{}', 404);
+    });
+
+    final api = FindMeApiService(baseUrl: 'http://localhost:3000', client: mockClient);
+
+    await tester.pumpWidget(
+      FindMeApp(apiService: api, skipBootRestore: true, enableRealtime: false),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byKey(const Key('open_phone_field')), '9876543210');
+    await tester.enterText(find.byKey(const Key('open_pin_field')), '4829');
+    await tester.tap(find.byKey(const Key('open_submit_btn')));
+    await tester.pumpAndSettle();
+
+    final logicalHeight = tester.view.physicalSize.height / tester.view.devicePixelRatio;
+    final fieldRect = tester.getRect(find.byKey(const Key('chat_message_field')));
+    expect(fieldRect.bottom, lessThanOrEqualTo(logicalHeight - 48));
+  });
 }

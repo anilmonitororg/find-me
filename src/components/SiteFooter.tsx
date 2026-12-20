@@ -23,15 +23,6 @@ export default function SiteFooter({ maxWidthClass = 'max-w-6xl' }: SiteFooterPr
             <Link href="/privacy" className="font-semibold text-slate-700 hover:text-teal-700">
               {text.privacy}
             </Link>
-            <span className="text-slate-600">
-              {text.help}:{' '}
-              <a
-                href="mailto:anilarangi6@gmail.com"
-                className="font-semibold text-slate-700 hover:text-teal-700 no-underline break-all"
-              >
-                anilarangi6@gmail.com
-              </a>
-            </span>
           </div>
 
           <div
