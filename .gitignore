@@ -1,9 +1,43 @@
+# Dependencies & package artifacts
 node_modules/
+
+# Next.js / Vercel / TypeScript build outputs
 .next/
+out/
+dist/
+coverage/
 .vercel/
-data/
-.env
-.env.local
-*.log
+.turbo/
 *.tsbuildinfo
 next-env.d.ts
+
+# Local databases & runtime data
+data/
+
+# Environment variables & secrets (keep *.example tracked)
+.env
+.env.*
+!.env.example
+
+# Android / Flutter signing secrets & binaries (keep *.example tracked)
+key.properties
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.pem
+*.key
+!*.example
+*.apk
+*.aab
+*.apks
+native-debug-symbols.zip
+
+# Logs & OS temp files
+*.log
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+.DS_Store
+Thumbs.db
+desktop.ini

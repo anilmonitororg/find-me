@@ -1,0 +1,38 @@
+APP NAME
+Pin2Meet
+
+SHORT DESCRIPTION
+No-login PIN group chat for trips, melas, functions & phone-free zones.
+
+LONG DESCRIPTION
+Pin2Meet (pin two meet / pin 2 meet) helps families, friends, travelers, and event teams reconnect fast without creating an account or signing up.
+
+Whether you are heading out on a group trip, visiting a huge crowd or mela (such as Kumbh Mela), organizing a wedding or function, traveling on a yatra, or visiting a temple, school, or exam center where mobile phones are not allowed, Pin2Meet keeps everyone reachable from any browser or phone.
+
+HOW IT WORKS
+1. Create a Private Group in Seconds
+Add a group/event name, creator name and phone number, all team/family members with their names and phone numbers, and set a shared 4 to 6 digit numeric PIN.
+
+2. Open Chat From Any Phone (No Login Needed)
+Anyone saved in the list can open Pin2Meet on any device, enter their registered phone number + shared PIN, and jump straight into the group's private real-time chat.
+
+3. View All Contacts & Call in One Tap
+Inside the chat, every member can view the full group directory (names and phone numbers), see how many teammates are currently active and chatting live, and tap to call anyone directly.
+
+4. Creator-Only Delete with 30-Day Restore
+Only the group creator can delete the group using their phone number + PIN. If deleted by mistake, the creator can restore the group within 30 days using the same phone number and PIN. If another team member tries to open a deleted chat, Pin2Meet clearly shows the creator's name and phone number so they know who can restore it.
+
+KEY FEATURES
+• Temporary group chat with zero signup or account creation
+• Shared 4–6 digit numeric PIN access for up to your full squad
+• Fast real-time messaging and live active member count
+• Shared member directory with one-tap phone calling
+• Ideal for crowded places, Kumbh Mela family reconnect, yatra group tracking, wedding & function coordination, and no-phone zones / lost phone reconnect
+• Creator-only delete protection with 30-day recovery window
+
+STORE & SUPPORT DETAILS
+Package ID: com.pin2meet.app
+Version: 1.0.0
+Website: https://pin2meet.xpertbite.in
+Privacy Policy: https://pin2meet.xpertbite.in/privacy-policy
+Support Email: anilarangi6@gmail.com
