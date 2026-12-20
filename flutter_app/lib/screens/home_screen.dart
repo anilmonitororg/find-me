@@ -314,7 +314,7 @@ class _HomeScreenState extends State<HomeScreen> {
     String? hint,
     IconData? icon,
     Widget? suffix,
-    Color fillColor = const Color(0xFFF8FAFC),
+    Color fillColor = const Color(0xFFFAFAFA),
   }) {
     return InputDecoration(
       labelText: label,
@@ -325,24 +325,24 @@ class _HomeScreenState extends State<HomeScreen> {
       fillColor: fillColor,
       floatingLabelBehavior: FloatingLabelBehavior.auto,
       floatingLabelAlignment: FloatingLabelAlignment.start,
-      prefixIcon: icon != null ? Icon(icon, size: 20) : null,
-      prefixIconConstraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+      prefixIcon: icon != null ? Icon(icon, size: 19, color: const Color(0xFF64748B)) : null,
+      prefixIconConstraints: const BoxConstraints(minWidth: 42, minHeight: 42),
       suffixIcon: suffix,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 15),
       border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(14),
-        gapPadding: 6,
+        borderRadius: BorderRadius.circular(10),
+        gapPadding: 5,
         borderSide: const BorderSide(color: Color(0xFFCBD5E1)),
       ),
       enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(14),
-        gapPadding: 6,
+        borderRadius: BorderRadius.circular(10),
+        gapPadding: 5,
         borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
       ),
       focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(14),
-        gapPadding: 6,
-        borderSide: const BorderSide(color: Color(0xFF0D9488), width: 1.6),
+        borderRadius: BorderRadius.circular(10),
+        gapPadding: 5,
+        borderSide: const BorderSide(color: Color(0xFF0D9488), width: 1.5),
       ),
     );
   }
@@ -352,7 +352,7 @@ class _HomeScreenState extends State<HomeScreen> {
     return GestureDetector(
       onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
       child: Scaffold(
-        backgroundColor: const Color(0xFFF1F5F9),
+        backgroundColor: Colors.white,
         appBar: AppBar(
           backgroundColor: Colors.white,
           surfaceTintColor: Colors.white,
@@ -410,20 +410,19 @@ class _HomeScreenState extends State<HomeScreen> {
               Container(
                 key: const Key('top_tab_switcher_bar'),
                 width: double.infinity,
-                padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
+                padding: const EdgeInsets.fromLTRB(16, 6, 16, 10),
                 decoration: const BoxDecoration(
                   color: Colors.white,
                   border: Border(
-                    top: BorderSide(color: Color(0xFFF1F5F9)),
                     bottom: BorderSide(color: Color(0xFFE2E8F0)),
                   ),
                 ),
                 child: Container(
-                  height: 46,
-                  padding: const EdgeInsets.all(4),
+                  height: 44,
+                  padding: const EdgeInsets.all(3),
                   decoration: BoxDecoration(
                     color: const Color(0xFFF1F5F9),
-                    borderRadius: BorderRadius.circular(14),
+                    borderRadius: BorderRadius.circular(10),
                   ),
                   child: Row(
                     children: [
@@ -460,7 +459,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   child: SingleChildScrollView(
                     physics: const BouncingScrollPhysics(),
                     keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-                    padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
+                    padding: const EdgeInsets.fromLTRB(18, 18, 18, 28),
                     child: SizedBox(
                       width: double.infinity,
                       child: Column(
@@ -469,40 +468,26 @@ class _HomeScreenState extends State<HomeScreen> {
                           if (widget.bannerNotice != null) ...[
                             Container(
                               padding: const EdgeInsets.all(12),
-                              margin: const EdgeInsets.only(bottom: 12),
+                              margin: const EdgeInsets.only(bottom: 14),
                               decoration: BoxDecoration(
-                                color: const Color(0xFFFEF3C7),
-                                borderRadius: BorderRadius.circular(14),
-                                border: Border.all(color: const Color(0xFFFCD34D)),
+                                color: const Color(0xFFFEFCE8),
+                                borderRadius: BorderRadius.circular(10),
+                                border: Border.all(color: const Color(0xFFFDE047)),
                               ),
                               child: Text(
                                 widget.bannerNotice!,
                                 style: const TextStyle(
                                   fontSize: 13,
                                   fontWeight: FontWeight.w600,
-                                  color: Color(0xFF92400E),
+                                  color: Color(0xFF854D0E),
                                 ),
                               ),
                             ),
                           ],
-                          Container(
-                            width: double.infinity,
-                            decoration: BoxDecoration(
-                              color: Colors.white,
-                              borderRadius: BorderRadius.circular(20),
-                              border: Border.all(color: const Color(0xFFE2E8F0)),
-                              boxShadow: const [
-                                BoxShadow(
-                                  color: Color(0x0D0F172A),
-                                  blurRadius: 16,
-                                  offset: Offset(0, 6),
-                                ),
-                              ],
-                            ),
-                            padding: const EdgeInsets.all(18),
-                            child: _tabIndex == 0 ? _buildOpenTab() : _buildCreateTab(),
-                          ),
-                          const SizedBox(height: 14),
+                          _tabIndex == 0 ? _buildOpenTab() : _buildCreateTab(),
+                          const SizedBox(height: 20),
+                          const Divider(height: 1, color: Color(0xFFE2E8F0)),
+                          const SizedBox(height: 10),
                           _buildFooterLinksCard(),
                         ],
                       ),
@@ -518,13 +503,8 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _buildFooterLinksCard() {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
-      ),
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
       child: Wrap(
         alignment: WrapAlignment.center,
         crossAxisAlignment: WrapCrossAlignment.center,
@@ -767,7 +747,7 @@ class _HomeScreenState extends State<HomeScreen> {
           onPressed: _opening ? null : _handleOpenChat,
           style: FilledButton.styleFrom(
             padding: const EdgeInsets.symmetric(vertical: 15),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
           ),
           child: _opening
               ? const SizedBox(
@@ -788,63 +768,62 @@ class _HomeScreenState extends State<HomeScreen> {
     final row = _memberRows[index];
     return Padding(
       key: ObjectKey(row),
-      padding: const EdgeInsets.only(bottom: 10),
-      child: Container(
-        padding: const EdgeInsets.fromLTRB(12, 14, 8, 12),
-        decoration: BoxDecoration(
-          color: const Color(0xFFF8FAFC),
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: const Color(0xFFE2E8F0)),
-        ),
-        child: Row(
-          children: [
-            Expanded(
-              child: Column(
-                children: [
-                  TextField(
-                    controller: row.name,
-                    textInputAction: TextInputAction.next,
-                    scrollPadding: const EdgeInsets.only(bottom: 110),
-                    decoration: _fieldDecoration(
-                      label: 'Person #${index + 2} Name',
-                      hint: 'Full name',
-                      fillColor: Colors.white,
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Column(
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Column(
+                  children: [
+                    TextField(
+                      controller: row.name,
+                      textInputAction: TextInputAction.next,
+                      scrollPadding: const EdgeInsets.only(bottom: 110),
+                      decoration: _fieldDecoration(
+                        label: 'Person #${index + 2} Name',
+                        hint: 'Full name',
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 10),
-                  TextField(
-                    controller: row.phone,
-                    keyboardType: TextInputType.number,
-                    textInputAction: TextInputAction.next,
-                    maxLength: 10,
-                    inputFormatters: _phoneFormatters,
-                    scrollPadding: const EdgeInsets.only(bottom: 110),
-                    decoration: _fieldDecoration(
-                      label: 'Person #${index + 2} Phone (10 Digits)',
-                      hint: '10-digit phone number',
-                      fillColor: Colors.white,
+                    const SizedBox(height: 10),
+                    TextField(
+                      controller: row.phone,
+                      keyboardType: TextInputType.number,
+                      textInputAction: TextInputAction.next,
+                      maxLength: 10,
+                      inputFormatters: _phoneFormatters,
+                      scrollPadding: const EdgeInsets.only(bottom: 110),
+                      decoration: _fieldDecoration(
+                        label: 'Person #${index + 2} Phone (10 Digits)',
+                        hint: '10-digit phone number',
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
-            IconButton(
-              tooltip: 'Remove',
-              onPressed: () {
-                setState(() {
-                  if (_memberRows.length <= 1) {
-                    row.name.clear();
-                    row.phone.clear();
-                  } else {
-                    final removed = _memberRows.removeAt(index);
-                    removed.dispose();
-                  }
-                });
-              },
-              icon: const Icon(Icons.delete_outline, color: Color(0xFF94A3B8)),
-            ),
+              IconButton(
+                tooltip: 'Remove',
+                onPressed: () {
+                  setState(() {
+                    if (_memberRows.length <= 1) {
+                      row.name.clear();
+                      row.phone.clear();
+                    } else {
+                      final removed = _memberRows.removeAt(index);
+                      removed.dispose();
+                    }
+                  });
+                },
+                icon: const Icon(Icons.delete_outline, color: Color(0xFF94A3B8)),
+              ),
+            ],
+          ),
+          if (index < _memberRows.length - 1) ...[
+            const SizedBox(height: 12),
+            const Divider(height: 1, color: Color(0xFFF1F5F9)),
           ],
-        ),
+        ],
       ),
     );
   }
@@ -858,7 +837,7 @@ class _HomeScreenState extends State<HomeScreen> {
       children: [
         const Text(
           'Create Group & Private Chat',
-          style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800),
+          style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
         ),
         const SizedBox(height: 4),
         const Text(
@@ -877,56 +856,45 @@ class _HomeScreenState extends State<HomeScreen> {
             icon: Icons.groups_outlined,
           ),
         ),
+        const SizedBox(height: 18),
+        const Divider(height: 1, color: Color(0xFFE2E8F0)),
         const SizedBox(height: 14),
-        Container(
-          padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
-          decoration: BoxDecoration(
-            color: const Color(0xFFFFFBEB),
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: const Color(0xFFFDE68A)),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const Text(
-                'Creator (You)',
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w800,
-                  color: Color(0xFF92400E),
-                ),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                key: const Key('creator_name_field'),
-                controller: _creatorNameController,
-                textInputAction: TextInputAction.next,
-                scrollPadding: const EdgeInsets.only(bottom: 110),
-                decoration: _fieldDecoration(
-                  label: 'Creator Name *',
-                  hint: 'Your full name',
-                  fillColor: Colors.white,
-                ),
-              ),
-              const SizedBox(height: 10),
-              TextField(
-                key: const Key('creator_phone_field'),
-                controller: _creatorPhoneController,
-                keyboardType: TextInputType.number,
-                textInputAction: TextInputAction.next,
-                maxLength: 10,
-                inputFormatters: _phoneFormatters,
-                scrollPadding: const EdgeInsets.only(bottom: 110),
-                decoration: _fieldDecoration(
-                  label: 'Creator Phone (10 Digits) *',
-                  hint: '10-digit mobile number',
-                  fillColor: Colors.white,
-                ),
-              ),
-            ],
+        const Text(
+          'Creator (You)',
+          style: TextStyle(
+            fontSize: 13,
+            fontWeight: FontWeight.w700,
+            color: Color(0xFF0F172A),
           ),
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: 10),
+        TextField(
+          key: const Key('creator_name_field'),
+          controller: _creatorNameController,
+          textInputAction: TextInputAction.next,
+          scrollPadding: const EdgeInsets.only(bottom: 110),
+          decoration: _fieldDecoration(
+            label: 'Creator Name *',
+            hint: 'Your full name',
+          ),
+        ),
+        const SizedBox(height: 10),
+        TextField(
+          key: const Key('creator_phone_field'),
+          controller: _creatorPhoneController,
+          keyboardType: TextInputType.number,
+          textInputAction: TextInputAction.next,
+          maxLength: 10,
+          inputFormatters: _phoneFormatters,
+          scrollPadding: const EdgeInsets.only(bottom: 110),
+          decoration: _fieldDecoration(
+            label: 'Creator Phone (10 Digits) *',
+            hint: '10-digit mobile number',
+          ),
+        ),
+        const SizedBox(height: 18),
+        const Divider(height: 1, color: Color(0xFFE2E8F0)),
+        const SizedBox(height: 10),
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
@@ -1004,7 +972,7 @@ class _HomeScreenState extends State<HomeScreen> {
           onPressed: _creating ? null : _handleCreateChat,
           style: FilledButton.styleFrom(
             padding: const EdgeInsets.symmetric(vertical: 15),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
           ),
           child: _creating
               ? const SizedBox(
@@ -1039,14 +1007,12 @@ class _SegmentButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return Material(
       color: selected ? Colors.white : Colors.transparent,
-      borderRadius: BorderRadius.circular(11),
-      elevation: selected ? 1 : 0,
-      shadowColor: const Color(0x140F172A),
+      borderRadius: BorderRadius.circular(8),
       child: InkWell(
-        borderRadius: BorderRadius.circular(11),
+        borderRadius: BorderRadius.circular(8),
         onTap: onTap,
         child: SizedBox(
-          height: 38,
+          height: 36,
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
