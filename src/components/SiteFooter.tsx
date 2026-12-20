@@ -83,7 +83,7 @@ export default function SiteFooter({
 
         <div className="border-t border-slate-100 pt-3 text-center">
           <p className="text-[11px] sm:text-xs text-slate-500">
-            Copyright © {new Date().getFullYear()} Pin2Meet. {text.copyrightSuffix}
+            {text.copyrightPrefix} © {new Date().getFullYear()} Pin2Meet. {text.copyrightSuffix}
           </p>
         </div>
       </div>

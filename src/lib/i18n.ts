@@ -772,6 +772,7 @@ export const PRIVACY_TEXT: Record<
 export const FOOTER_TEXT: Record<
   AppLang,
   {
+    copyrightPrefix: string;
     copyrightSuffix: string;
     about: string;
     privacy: string;
@@ -779,15 +780,17 @@ export const FOOTER_TEXT: Record<
   }
 > = {
   en: {
+    copyrightPrefix: 'Copyright',
     copyrightSuffix: 'All rights reserved.',
     about: 'About',
     privacy: 'Privacy Policy',
     getApp: 'Get APP',
   },
   hi: {
+    copyrightPrefix: 'कॉपीराइट',
     copyrightSuffix: 'सर्वाधिकार सुरक्षित।',
     about: 'हमारे बारे में',
     privacy: 'प्राइवेसी पॉलिसी',
-    getApp: 'Get APP',
+    getApp: 'ऐप डाउनलोड करें',
   },
 };

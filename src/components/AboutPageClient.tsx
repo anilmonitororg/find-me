@@ -6,7 +6,7 @@ import { ArrowLeft, KeyRound, Plus } from 'lucide-react';
 import BrandRefreshButton from './BrandRefreshButton';
 import { PLAY_STORE_APP_URL } from './GooglePlayBadge';
 import SiteFooter from './SiteFooter';
-import { ABOUT_TEXT, useAppLang } from '@/lib/i18n';
+import { ABOUT_TEXT, FOOTER_TEXT, useAppLang } from '@/lib/i18n';
 
 export default function AboutPageClient() {
   const [lang, setLang] = useAppLang();
@@ -155,7 +155,7 @@ export default function AboutPageClient() {
                 rel="noopener noreferrer"
                 className="text-teal-700 hover:underline"
               >
-                Get APP
+                {FOOTER_TEXT[lang].getApp}
               </a>
             </p>
           </section>
