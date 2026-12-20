@@ -12,8 +12,8 @@ void main() {
     SharedPreferences.setMockInitialValues({});
   });
 
-  test('defaultBaseUrl points to live Vercel site unless overridden', () {
-    expect(FindMeApiService.defaultBaseUrl(), 'https://finddmenew.vercel.app');
+  test('defaultBaseUrl points to live Pin2Meet domain unless overridden', () {
+    expect(FindMeApiService.defaultBaseUrl(), 'https://pin2meet.xpertbite.in');
   });
 
   testWidgets('Open Chat shows No record found suggestion and switches to Create', (

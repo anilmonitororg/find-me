@@ -1,6 +1,6 @@
 # Pin2Meet — Private PIN Group Chat for Crowds & Phone-Free Zones
 
-**Live Deployment:** [https://finddmenew.vercel.app](https://finddmenew.vercel.app)
+**Live Deployment:** [https://pin2meet.xpertbite.in](https://pin2meet.xpertbite.in)
 
 **Pin2Meet** is a responsive Next.js (TypeScript/TSX) + MongoDB + Socket.IO web application built for crowded events, festivals, stations, and venues where phones aren't allowed.
 
@@ -151,4 +151,4 @@ flutter pub get
 flutter run
 ```
 
-By default the Flutter app connects directly to **`https://finddmenew.vercel.app`** (configurable via `--dart-define=API_BASE_URL=...` or the in-app server icon).
+By default the Flutter app connects directly to **`https://pin2meet.xpertbite.in`** (configurable via `--dart-define=API_BASE_URL=...` or the in-app server icon).

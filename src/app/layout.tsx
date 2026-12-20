@@ -14,7 +14,7 @@ const mono = JetBrains_Mono({
   display: 'swap',
 });
 
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL?.trim() || 'https://finddmenew.vercel.app';
+const siteUrl = process.env.NEXT_PUBLIC_SITE_URL?.trim() || 'https://pin2meet.xpertbite.in';
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),

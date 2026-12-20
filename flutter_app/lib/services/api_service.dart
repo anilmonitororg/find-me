@@ -10,7 +10,7 @@ class FindMeApiService {
         _client = client ?? http.Client();
 
   static const String _envBaseUrl = String.fromEnvironment('API_BASE_URL');
-  static const String productionBaseUrl = 'https://finddmenew.vercel.app';
+  static const String productionBaseUrl = 'https://pin2meet.xpertbite.in';
 
   String _baseUrl;
   final http.Client _client;

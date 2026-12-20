@@ -269,7 +269,7 @@ class _HomeScreenState extends State<HomeScreen> {
               keyboardType: TextInputType.url,
               decoration: const InputDecoration(
                 labelText: 'Backend URL',
-                hintText: 'https://finddmenew.vercel.app',
+                hintText: 'https://pin2meet.xpertbite.in',
                 border: OutlineInputBorder(),
               ),
             ),
