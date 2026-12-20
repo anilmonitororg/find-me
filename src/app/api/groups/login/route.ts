@@ -31,6 +31,32 @@ export async function POST(req: NextRequest) {
     });
 
     if (!result.ok) {
+      if (result.code === 'DELETED_RESTORABLE') {
+        const secret = await getSessionSecret();
+        const restoreToken = signToken(
+          {
+            role: 'creator_restore',
+            groupId: result.groupId,
+            memberId: result.memberId,
+          },
+          secret,
+          1000 * 60 * 10
+        );
+
+        return NextResponse.json(
+          {
+            ok: false,
+            code: result.code,
+            canRestore: true,
+            suggestCreate: true,
+            restoreToken,
+            deletedRecord: result.deletedRecord,
+            message: result.message,
+          },
+          { status: 409 }
+        );
+      }
+
       return NextResponse.json(
         {
           ok: false,

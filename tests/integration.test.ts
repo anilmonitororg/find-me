@@ -12,6 +12,7 @@ import {
   type MemberTokenPayload,
 } from '../src/lib/auth';
 import {
+  GroupModel,
   addMessageRecord,
   ensureSeedSettings,
   getGroupSessionData,
@@ -299,14 +300,44 @@ describe('FIND ME End-to-End Integration (Next.js + MongoDB + Socket.IO)', () =>
     sockPriya.disconnect();
     sockRahul.disconnect();
 
-    // 6. After deletion, trying to log in with that number returns NO_RECORD_FOUND + suggestCreate
-    const postDeleteLogin = await jsonRequest('/api/groups/login', {
+    // 6. After deletion: non-creator member gets NO_RECORD_FOUND + suggestCreate
+    const nonCreatorAfterDelete = await jsonRequest('/api/groups/login', {
+      method: 'POST',
+      body: JSON.stringify({ phone: '9876500001', pin: '4589' }),
+    });
+    assert.equal(nonCreatorAfterDelete.res.status, 404);
+    assert.equal(nonCreatorAfterDelete.body.code, 'NO_RECORD_FOUND');
+    assert.equal(nonCreatorAfterDelete.body.suggestCreate, true);
+
+    // 6b. Creator logging in within 30 days sees Found Deleted Record (by name) and can restore
+    const creatorAfterDelete = await jsonRequest('/api/groups/login', {
       method: 'POST',
       body: JSON.stringify({ phone: '9876543210', pin: '4589' }),
     });
-    assert.equal(postDeleteLogin.res.status, 404);
-    assert.equal(postDeleteLogin.body.code, 'NO_RECORD_FOUND');
-    assert.equal(postDeleteLogin.body.suggestCreate, true);
+    assert.equal(creatorAfterDelete.res.status, 409);
+    assert.equal(creatorAfterDelete.body.code, 'DELETED_RESTORABLE');
+    assert.equal(creatorAfterDelete.body.canRestore, true);
+    assert.equal(creatorAfterDelete.body.deletedRecord.title, 'Kumbh Family Group');
+    assert.equal(creatorAfterDelete.body.deletedRecord.daysLeft, 30);
+    assert.ok(creatorAfterDelete.body.restoreToken);
+
+    const creatorRestored = await jsonRequest('/api/groups/restore', {
+      method: 'POST',
+      body: JSON.stringify({ restoreToken: creatorAfterDelete.body.restoreToken }),
+    });
+    assert.equal(creatorRestored.res.status, 200);
+    assert.equal(creatorRestored.body.group.title, 'Kumbh Family Group');
+    assert.equal(
+      creatorRestored.body.messages.some((m: any) => m.content === 'Meet near Gate 4!'),
+      true
+    );
+
+    // Delete again so Super Admin Bin checks continue cleanly
+    const rahulDeleteAgain = await jsonRequest('/api/groups/current', {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${creatorRestored.body.token}` },
+    });
+    assert.equal(rahulDeleteAgain.res.status, 200);
 
     // 7. Super Admin logs in and verifies deleted chat is in the Bin
     const adminLogin = await jsonRequest('/api/admin/login', {
@@ -371,6 +402,33 @@ describe('FIND ME End-to-End Integration (Next.js + MongoDB + Socket.IO)', () =>
       restPoll.body.messages.some((m: any) => m.content === 'Serverless fallback message!'),
       true
     );
+
+    // 10. Verify creator CANNOT restore after 30 days
+    const rahulDeleteFinal = await jsonRequest('/api/groups/current', {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${creatorRestored.body.token}` },
+    });
+    assert.equal(rahulDeleteFinal.res.status, 200);
+
+    await GroupModel.updateOne(
+      { _id: gid },
+      { $set: { deletedAt: new Date(Date.now() - 31 * 24 * 60 * 60 * 1000) } }
+    );
+
+    const expiredCreatorLogin = await jsonRequest('/api/groups/login', {
+      method: 'POST',
+      body: JSON.stringify({ phone: '9876543210', pin: '4589' }),
+    });
+    assert.equal(expiredCreatorLogin.res.status, 404);
+    assert.equal(expiredCreatorLogin.body.code, 'NO_RECORD_FOUND');
+    assert.equal(expiredCreatorLogin.body.suggestCreate, true);
+
+    const expiredTokenRestore = await jsonRequest('/api/groups/restore', {
+      method: 'POST',
+      body: JSON.stringify({ restoreToken: creatorAfterDelete.body.restoreToken }),
+    });
+    assert.equal(expiredTokenRestore.res.status, 410);
+    assert.equal(expiredTokenRestore.body.code, 'RESTORE_EXPIRED');
 
     const purged = await jsonRequest(`/api/admin/groups/${gid}/purge`, {
       method: 'DELETE',

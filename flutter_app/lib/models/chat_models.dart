@@ -155,17 +155,55 @@ class MemberDraftInput {
       };
 }
 
+class RestorableRecord {
+  const RestorableRecord({
+    required this.id,
+    required this.code,
+    required this.title,
+    required this.creatorName,
+    required this.memberCount,
+    required this.deletedAt,
+    required this.daysLeft,
+  });
+
+  final String id;
+  final String code;
+  final String title;
+  final String creatorName;
+  final int memberCount;
+  final int deletedAt;
+  final int daysLeft;
+
+  factory RestorableRecord.fromJson(Map<String, dynamic> json) {
+    return RestorableRecord(
+      id: json['id']?.toString() ?? '',
+      code: json['code']?.toString() ?? '',
+      title: json['title']?.toString() ?? 'Private Group',
+      creatorName: json['creatorName']?.toString() ?? '',
+      memberCount: (json['memberCount'] as num?)?.toInt() ?? 1,
+      deletedAt: (json['deletedAt'] as num?)?.toInt() ?? 0,
+      daysLeft: (json['daysLeft'] as num?)?.toInt() ?? 30,
+    );
+  }
+}
+
 class ApiException implements Exception {
   const ApiException({
     required this.message,
     this.code = '',
     this.suggestCreate = false,
+    this.canRestore = false,
+    this.restoreToken,
+    this.restorableRecord,
     this.statusCode = 400,
   });
 
   final String message;
   final String code;
   final bool suggestCreate;
+  final bool canRestore;
+  final String? restoreToken;
+  final RestorableRecord? restorableRecord;
   final int statusCode;
 
   @override

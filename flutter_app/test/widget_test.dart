@@ -177,4 +177,106 @@ void main() {
 
     expect(find.text('Meet near gate!'), findsOneWidget);
   });
+
+  testWidgets('Creator can restore a deleted chat within 30 days by found record name', (
+    WidgetTester tester,
+  ) async {
+    final mockClient = MockClient((request) async {
+      if (request.url.path == '/api/groups/login') {
+        return http.Response(
+          jsonEncode({
+            'ok': false,
+            'code': 'DELETED_RESTORABLE',
+            'canRestore': true,
+            'suggestCreate': true,
+            'restoreToken': 'restore-tok-999',
+            'deletedRecord': {
+              'id': 'grp9',
+              'code': 'FM-7788',
+              'title': 'Mela Family',
+              'creatorName': 'Rahul',
+              'memberCount': 3,
+              'deletedAt': 1700000000000,
+              'daysLeft': 28,
+            },
+            'message': 'Found deleted record "Mela Family" (FM-7788).',
+          }),
+          409,
+        );
+      }
+
+      if (request.url.path == '/api/groups/restore' && request.method == 'POST') {
+        return http.Response(
+          jsonEncode({
+            'ok': true,
+            'token': 'restored-member-token',
+            'group': {
+              'id': 'grp9',
+              'code': 'FM-7788',
+              'title': 'Mela Family',
+              'meetingNote': '',
+              'pinLength': 4,
+              'creatorName': 'Rahul',
+              'creatorPhone': '9876543210',
+              'status': 'active',
+            },
+            'member': {
+              'id': 'mem1',
+              'groupId': 'grp9',
+              'name': 'Rahul',
+              'phone': '9876543210',
+              'isCreator': true,
+              'online': true,
+            },
+            'members': [
+              {
+                'id': 'mem1',
+                'groupId': 'grp9',
+                'name': 'Rahul',
+                'phone': '9876543210',
+                'isCreator': true,
+                'online': true,
+              },
+            ],
+            'messages': [
+              {
+                'id': 'm1',
+                'groupId': 'grp9',
+                'memberId': 'mem1',
+                'senderName': 'Rahul',
+                'senderPhone': '9876543210',
+                'isSystem': false,
+                'content': 'Old message before delete',
+                'createdAt': 1700000000000,
+              },
+            ],
+          }),
+          200,
+        );
+      }
+
+      return http.Response('{}', 404);
+    });
+
+    final api = FindMeApiService(baseUrl: 'http://localhost:3000', client: mockClient);
+
+    await tester.pumpWidget(
+      FindMeApp(apiService: api, skipBootRestore: true, enableRealtime: false),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byKey(const Key('open_phone_field')), '9876543210');
+    await tester.enterText(find.byKey(const Key('open_pin_field')), '4829');
+    await tester.tap(find.byKey(const Key('open_submit_btn')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Found Deleted Record: "Mela Family" (FM-7788)'), findsOneWidget);
+    expect(find.textContaining('28 days left'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('restore_submit_btn')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Mela Family'), findsOneWidget);
+    expect(find.text('Old message before delete'), findsOneWidget);
+  });
 }

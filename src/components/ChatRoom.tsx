@@ -443,7 +443,7 @@ export default function ChatRoom({ session, onExit, onCreateNewAfterDelete }: Ch
         return;
       }
       setDeletedState({
-        message: 'You deleted this private chat. The record has been moved to the Super Admin Bin.',
+        message: 'You deleted this private chat. It is archived in the Bin — as the creator, you can restore it within 30 days using your phone and PIN.',
       });
       setConfirmDeleteOpen(false);
       try {
@@ -1007,8 +1007,8 @@ export default function ChatRoom({ session, onExit, onCreateNewAfterDelete }: Ch
               <div>
                 <h3 className="text-lg font-bold text-slate-900">Delete This Group Chat?</h3>
                 <p className="mt-1.5 text-sm text-slate-600 leading-relaxed">
-                  All active members will be disconnected immediately, this record will move to the{' '}
-                  <strong>Super Admin Bin</strong>, and no one will be able to log in with these phone numbers &amp; PIN again.
+                  All active members will be disconnected immediately and this record will move to the{' '}
+                  <strong>Bin</strong>. Other members will see &ldquo;No record found&rdquo;, while you (the creator) can still restore it within <strong>30 days</strong> using your phone &amp; PIN.
                 </p>
               </div>
             </div>

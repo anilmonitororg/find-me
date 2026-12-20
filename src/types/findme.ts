@@ -47,6 +47,17 @@ export interface ChatSessionState {
   createdPin?: string;
 }
 
+export interface RestorableRecordInfo {
+  id: string;
+  code: string;
+  title: string;
+  creatorName: string;
+  memberCount: number;
+  deletedAt: number;
+  expiresAt: number;
+  daysLeft: number;
+}
+
 export interface AdminGroupSummary extends GroupInfo {
   memberCount: number;
   messageCount: number;

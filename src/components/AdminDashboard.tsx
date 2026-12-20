@@ -865,6 +865,24 @@ export default function AdminDashboard() {
                   >
                     {g.deletedBy === 'creator' ? 'Deleted by Creator' : 'Deleted by Super Admin'}
                   </span>
+                  {g.deletedBy === 'creator' && g.deletedAt && (() => {
+                    const daysLeft = Math.ceil(
+                      (g.deletedAt + 30 * 24 * 60 * 60 * 1000 - Date.now()) / (24 * 60 * 60 * 1000)
+                    );
+                    return (
+                      <span
+                        className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                          daysLeft > 0
+                            ? 'bg-teal-50 text-teal-800 border border-teal-200'
+                            : 'bg-slate-100 text-slate-600'
+                        }`}
+                      >
+                        {daysLeft > 0
+                          ? `Creator restore: ${daysLeft}d left`
+                          : '30d creator window expired'}
+                      </span>
+                    );
+                  })()}
                 </div>
                 <p className="text-xs text-slate-600">
                   Creator: <strong>{g.creatorName}</strong> ({g.creatorPhone}) • Deleted at{' '}

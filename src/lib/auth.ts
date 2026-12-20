@@ -17,6 +17,14 @@ export interface AdminTokenPayload {
   exp: number;
 }
 
+export interface CreatorRestoreTokenPayload {
+  role: 'creator_restore';
+  groupId: string;
+  memberId: string;
+  iat: number;
+  exp: number;
+}
+
 /**
  * Normalize a phone number into a canonical digit string for matching.
  * Supports 10-digit numbers, leading 0 (e.g. 09876543210), and +91/91 prefixes.
@@ -69,7 +77,10 @@ export function verifySecret(secret: string, storedHash: string | undefined | nu
 }
 
 export function signToken(
-  payload: Omit<MemberTokenPayload, 'iat' | 'exp'> | Omit<AdminTokenPayload, 'iat' | 'exp'>,
+  payload:
+    | Omit<MemberTokenPayload, 'iat' | 'exp'>
+    | Omit<AdminTokenPayload, 'iat' | 'exp'>
+    | Omit<CreatorRestoreTokenPayload, 'iat' | 'exp'>,
   secret: string,
   ttlMs = 1000 * 60 * 60 * 24 * 7
 ): string {
@@ -83,7 +94,9 @@ export function signToken(
   return `${encoded}.${sig}`;
 }
 
-export function verifyToken<T extends MemberTokenPayload | AdminTokenPayload>(
+export function verifyToken<
+  T extends MemberTokenPayload | AdminTokenPayload | CreatorRestoreTokenPayload,
+>(
   token: string | undefined | null,
   secret: string
 ): T | null {

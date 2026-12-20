@@ -13,6 +13,7 @@ import {
 import { getOnlineMemberIdsForGroup, getSocketIO } from './presence';
 
 const SERVERLESS_ONLINE_WINDOW_MS = 25_000;
+export const CREATOR_RESTORE_WINDOW_MS = 30 * 24 * 60 * 60 * 1000;
 
 // ==================== TYPES ====================
 
@@ -584,7 +585,7 @@ export async function authenticateMemberLogin(input: { phone?: string; pin?: str
     return {
       ok: false as const,
       statusCode: 400,
-      code: 'INVALID_PHONE',
+      code: 'INVALID_PHONE' as const,
       suggestCreate: false,
       message: 'Please enter a valid phone number (7–15 digits).',
     };
@@ -593,7 +594,7 @@ export async function authenticateMemberLogin(input: { phone?: string; pin?: str
     return {
       ok: false as const,
       statusCode: 400,
-      code: 'INVALID_PIN_FORMAT',
+      code: 'INVALID_PIN_FORMAT' as const,
       suggestCreate: false,
       message: 'PIN must be 4 to 6 numeric digits.',
     };
@@ -605,7 +606,7 @@ export async function authenticateMemberLogin(input: { phone?: string; pin?: str
     return {
       ok: false as const,
       statusCode: 404,
-      code: 'NO_RECORD_FOUND',
+      code: 'NO_RECORD_FOUND' as const,
       suggestCreate: true,
       message: 'No record found for this phone number. You can create a new group record and start a private chat right now.',
     };
@@ -619,16 +620,6 @@ export async function authenticateMemberLogin(input: { phone?: string; pin?: str
     .sort({ createdAt: -1 })
     .lean();
 
-  if (activeGroups.length === 0) {
-    return {
-      ok: false as const,
-      statusCode: 404,
-      code: 'NO_RECORD_FOUND',
-      suggestCreate: true,
-      message: 'No record found for this phone number (the chat may have been deleted). Create a new group record to connect again.',
-    };
-  }
-
   let matchedGroup: GroupDoc | null = null;
   for (const g of activeGroups) {
     if (verifySecret(pinStr, g.pinHash)) {
@@ -638,10 +629,91 @@ export async function authenticateMemberLogin(input: { phone?: string; pin?: str
   }
 
   if (!matchedGroup) {
+    // Check if this phone belongs to the creator of a recently deleted chat (<= 30 days)
+    const creatorGroupIds = memberEntries
+      .filter((m) => m.isCreator)
+      .map((m) => m.groupId);
+
+    if (creatorGroupIds.length > 0) {
+      const deletedCreatorGroups = await GroupModel.find({
+        _id: { $in: creatorGroupIds },
+        status: 'deleted',
+        deletedBy: 'creator',
+      })
+        .sort({ deletedAt: -1 })
+        .lean();
+
+      let matchedDeleted: GroupDoc | null = null;
+      for (const dg of deletedCreatorGroups) {
+        if (verifySecret(pinStr, dg.pinHash)) {
+          matchedDeleted = dg as GroupDoc;
+          break;
+        }
+      }
+
+      if (matchedDeleted) {
+        const deletedAtMs = matchedDeleted.deletedAt ? toMs(matchedDeleted.deletedAt) : 0;
+        const expiresAtMs = deletedAtMs + CREATOR_RESTORE_WINDOW_MS;
+        const remainingMs = expiresAtMs - Date.now();
+
+        if (deletedAtMs > 0 && remainingMs >= 0) {
+          const creatorEntry = memberEntries.find(
+            (m) => m.isCreator && String(m.groupId) === String(matchedDeleted!._id)
+          )!;
+          const memberCount = await MemberModel.countDocuments({ groupId: matchedDeleted._id });
+          const daysLeft = Math.max(1, Math.ceil(remainingMs / (24 * 60 * 60 * 1000)));
+
+          return {
+            ok: false as const,
+            statusCode: 409,
+            code: 'DELETED_RESTORABLE' as const,
+            suggestCreate: true,
+            canRestore: true,
+            groupId: String(matchedDeleted._id),
+            memberId: String(creatorEntry._id),
+            deletedRecord: {
+              id: String(matchedDeleted._id),
+              code: matchedDeleted.code,
+              title: matchedDeleted.title,
+              creatorName: matchedDeleted.creatorName,
+              memberCount,
+              deletedAt: deletedAtMs,
+              expiresAt: expiresAtMs,
+              daysLeft,
+            },
+            message: `Found deleted record "${matchedDeleted.title}" (${matchedDeleted.code}). You deleted it — restore available for ${daysLeft} more ${
+              daysLeft === 1 ? 'day' : 'days'
+            }.`,
+          };
+        }
+
+        if (activeGroups.length === 0) {
+          return {
+            ok: false as const,
+            statusCode: 404,
+            code: 'NO_RECORD_FOUND' as const,
+            suggestCreate: true,
+            message: `No active record found. Deleted record "${matchedDeleted.title}" passed the 30-day restore limit and cannot be restored — please create a new record.`,
+          };
+        }
+      }
+    }
+
+    if (activeGroups.length === 0) {
+      return {
+        ok: false as const,
+        statusCode: 404,
+        code: 'NO_RECORD_FOUND' as const,
+        suggestCreate: true,
+        message:
+          'No record found for this phone number (the chat may have been deleted). Create a new group record to connect again.',
+      };
+    }
+
     return {
       ok: false as const,
       statusCode: 401,
-      code: 'INVALID_PIN',
+      code: 'INVALID_PIN' as const,
       suggestCreate: false,
       message: 'Incorrect PIN. Please check the 4–6 digit PIN with your group creator and try again.',
     };
@@ -652,7 +724,7 @@ export async function authenticateMemberLogin(input: { phone?: string; pin?: str
     return {
       ok: false as const,
       statusCode: 404,
-      code: 'NO_RECORD_FOUND',
+      code: 'NO_RECORD_FOUND' as const,
       suggestCreate: true,
       message: 'No record found for this phone number.',
     };
@@ -672,7 +744,7 @@ export async function authenticateMemberLogin(input: { phone?: string; pin?: str
     return {
       ok: false as const,
       statusCode: 404,
-      code: 'NO_RECORD_FOUND',
+      code: 'NO_RECORD_FOUND' as const,
       suggestCreate: true,
       message: 'No record found.',
     };
@@ -691,6 +763,109 @@ export async function authenticateMemberLogin(input: { phone?: string; pin?: str
     ok: true as const,
     group: serializeGroup(matchedGroup),
     member: serializeMember(updatedMember as MemberDoc),
+    members: allMembers.map((m) => serializeMember(m as MemberDoc)),
+    messages: messages.map((msg) => serializeMessage(msg as MessageDoc)),
+  };
+}
+
+export async function restoreGroupByCreator(input: { groupId: string; memberId: string }) {
+  await connectDB();
+  if (!Types.ObjectId.isValid(input.groupId) || !Types.ObjectId.isValid(input.memberId)) {
+    return { ok: false as const, statusCode: 400, code: 'INVALID_TOKEN', message: 'Invalid restore request.' };
+  }
+
+  const group = await GroupModel.findOne({
+    _id: input.groupId,
+    status: 'deleted',
+    deletedBy: 'creator',
+  }).lean();
+
+  if (!group) {
+    return {
+      ok: false as const,
+      statusCode: 404,
+      code: 'NO_RECORD_FOUND' as const,
+      suggestCreate: true,
+      message: 'This deleted record is no longer available to restore.',
+    };
+  }
+
+  const creator = await MemberModel.findOne({
+    _id: input.memberId,
+    groupId: group._id,
+    isCreator: true,
+  }).lean();
+
+  if (!creator) {
+    return {
+      ok: false as const,
+      statusCode: 403,
+      code: 'FORBIDDEN',
+      message: 'Only the group creator can restore a deleted chat.',
+    };
+  }
+
+  const deletedAtMs = group.deletedAt ? toMs(group.deletedAt) : 0;
+  if (!deletedAtMs || Date.now() - deletedAtMs > CREATOR_RESTORE_WINDOW_MS) {
+    return {
+      ok: false as const,
+      statusCode: 410,
+      code: 'RESTORE_EXPIRED',
+      suggestCreate: true,
+      message: 'The 30-day restore limit has expired for this chat. Please create a new record.',
+    };
+  }
+
+  const now = new Date();
+  await GroupModel.updateOne(
+    { _id: group._id },
+    {
+      $set: {
+        status: 'active',
+        deletedAt: null,
+        deletedBy: null,
+        deletedByPhone: null,
+        deleteReason: null,
+        updatedAt: now,
+      },
+    }
+  );
+  await MemberModel.updateOne({ _id: creator._id }, { $set: { lastSeenAt: now } });
+
+  await MessageModel.create({
+    groupId: group._id,
+    memberId: null,
+    senderName: 'System',
+    senderPhone: '',
+    isSystem: true,
+    content: `This group chat was restored by its creator (${creator.name}).`,
+    createdAt: now,
+  });
+
+  await logAudit({
+    eventType: 'group_restored',
+    groupId: String(group._id),
+    groupCode: group.code,
+    actorName: creator.name,
+    actorPhone: creator.phoneDisplay,
+    details: `Creator ${creator.name} (${creator.phoneDisplay}) restored group "${group.title}" (${group.code}) within 30-day window.`,
+  });
+
+  const [restoredGroup, updatedCreator, allMembers, messages] = await Promise.all([
+    GroupModel.findById(group._id).lean(),
+    MemberModel.findById(creator._id).lean(),
+    MemberModel.find({ groupId: group._id }).sort({ isCreator: -1, addedAt: 1 }).lean(),
+    MessageModel.find({ groupId: group._id }).sort({ createdAt: 1 }).limit(300).lean(),
+  ]);
+
+  if (!restoredGroup || !updatedCreator) {
+    return { ok: false as const, statusCode: 404, code: 'NO_RECORD_FOUND', message: 'Restore failed.' };
+  }
+
+  return {
+    ok: true as const,
+    group: serializeGroup(restoredGroup as GroupDoc),
+    member: serializeMember(updatedCreator as MemberDoc),
     members: allMembers.map((m) => serializeMember(m as MemberDoc)),
     messages: messages.map((msg) => serializeMessage(msg as MessageDoc)),
   };

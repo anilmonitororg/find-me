@@ -4,6 +4,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import {
   AlertCircle,
+  ArchiveRestore,
   ArrowRight,
   CheckCircle2,
   Crown,
@@ -23,7 +24,7 @@ import {
 } from 'lucide-react';
 import ChatRoom from './ChatRoom';
 import BrandLogo from './BrandLogo';
-import type { ChatSessionState } from '@/types/findme';
+import type { ChatSessionState, RestorableRecordInfo } from '@/types/findme';
 
 interface MemberDraftRow {
   uid: string;
@@ -50,6 +51,12 @@ export default function PublicApp() {
   const [joinPin, setJoinPin] = useState('');
   const [joinPinVisible, setJoinPinVisible] = useState(false);
   const [joining, setJoining] = useState(false);
+  const [restoringDeleted, setRestoringDeleted] = useState(false);
+  const [restorableRecord, setRestorableRecord] = useState<{
+    token: string;
+    record: RestorableRecordInfo;
+    message: string;
+  } | null>(null);
   const [joinError, setJoinError] = useState<{
     message: string;
     suggestCreate?: boolean;
@@ -125,6 +132,7 @@ export default function PublicApp() {
       setCreatorPhone(joinPhone.trim());
     }
     setJoinError(null);
+    setRestorableRecord(null);
     setCreateError(null);
   }
 
@@ -132,6 +140,7 @@ export default function PublicApp() {
     e.preventDefault();
     if (joining) return;
     setJoinError(null);
+    setRestorableRecord(null);
     setTopNotice(null);
 
     const cleanedPin = joinPin.replace(/\D/g, '');
@@ -153,6 +162,15 @@ export default function PublicApp() {
       });
       const data = await res.json();
       if (!res.ok || !data.ok) {
+        if (data.code === 'DELETED_RESTORABLE' && data.restoreToken && data.deletedRecord) {
+          setRestorableRecord({
+            token: data.restoreToken,
+            record: data.deletedRecord as RestorableRecordInfo,
+            message: data.message,
+          });
+          setJoining(false);
+          return;
+        }
         setJoinError({
           message: data.message || 'Could not find a matching record.',
           suggestCreate: Boolean(data.suggestCreate),
@@ -179,6 +197,46 @@ export default function PublicApp() {
       setJoinError({ message: 'Network error. Please check your connection and try again.' });
     } finally {
       setJoining(false);
+    }
+  }
+
+  async function handleRestoreDeletedRecord() {
+    if (!restorableRecord || restoringDeleted) return;
+    setRestoringDeleted(true);
+    setJoinError(null);
+    try {
+      const res = await fetch('/api/groups/restore', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ restoreToken: restorableRecord.token }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.ok) {
+        setRestorableRecord(null);
+        setJoinError({
+          message: data.message || 'Could not restore record.',
+          suggestCreate: Boolean(data.suggestCreate),
+        });
+        return;
+      }
+      try {
+        sessionStorage.setItem('findme_session_token', data.token);
+      } catch {
+        // ignore
+      }
+      setSession({
+        token: data.token,
+        group: data.group,
+        member: data.member,
+        members: data.members,
+        messages: data.messages,
+      });
+      setRestorableRecord(null);
+      setJoinPin('');
+    } catch {
+      setJoinError({ message: 'Network error while restoring your chat.' });
+    } finally {
+      setRestoringDeleted(false);
     }
   }
 
@@ -522,6 +580,44 @@ export default function PublicApp() {
                         </button>
                       </div>
                     </div>
+
+                    {restorableRecord && (
+                      <div className="rounded-2xl border border-amber-300 bg-amber-50 p-4 space-y-3">
+                        <div className="flex items-start gap-2.5 text-amber-950">
+                          <ArchiveRestore className="h-5 w-5 text-amber-700 shrink-0 mt-0.5" />
+                          <div className="min-w-0">
+                            <p className="text-sm font-extrabold">
+                              Found Deleted Record: &ldquo;{restorableRecord.record.title}&rdquo; ({restorableRecord.record.code})
+                            </p>
+                            <p className="text-xs text-amber-800 mt-0.5 leading-relaxed">
+                              Deleted on{' '}
+                              {new Date(restorableRecord.record.deletedAt).toLocaleDateString()} •{' '}
+                              <strong>{restorableRecord.record.daysLeft}</strong>{' '}
+                              {restorableRecord.record.daysLeft === 1 ? 'day' : 'days'} left in your 30-day restore window ({restorableRecord.record.memberCount} members).
+                            </p>
+                          </div>
+                        </div>
+                        <div className="flex flex-col sm:flex-row gap-2">
+                          <button
+                            type="button"
+                            disabled={restoringDeleted}
+                            onClick={handleRestoreDeletedRecord}
+                            className="flex-1 inline-flex items-center justify-center gap-2 rounded-xl bg-teal-600 px-4 py-2.5 text-xs font-bold text-white hover:bg-teal-700 disabled:opacity-60 transition cursor-pointer"
+                          >
+                            <ArchiveRestore className="h-4 w-4" />
+                            {restoringDeleted ? 'Restoring Chat...' : 'Restore & Open Chat'}
+                          </button>
+                          <button
+                            type="button"
+                            disabled={restoringDeleted}
+                            onClick={handleSwitchToCreateFromNoRecord}
+                            className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-amber-300 bg-white px-3.5 py-2.5 text-xs font-bold text-amber-900 hover:bg-amber-100/60 transition cursor-pointer"
+                          >
+                            Create New Instead
+                          </button>
+                        </div>
+                      </div>
+                    )}
 
                     {joinError && (
                       <div className="rounded-2xl border border-rose-200 bg-rose-50 p-4 space-y-2.5">

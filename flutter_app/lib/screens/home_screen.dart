@@ -29,8 +29,11 @@ class _HomeScreenState extends State<HomeScreen> {
   final _openPinController = TextEditingController();
   bool _openPinVisible = false;
   bool _opening = false;
+  bool _restoringDeleted = false;
   String? _openError;
   bool _suggestCreate = false;
+  String? _restoreToken;
+  RestorableRecord? _restorableRecord;
 
   // Create state
   final _titleController = TextEditingController();
@@ -69,6 +72,8 @@ class _HomeScreenState extends State<HomeScreen> {
       setState(() {
         _openError = 'Please enter your phone number.';
         _suggestCreate = false;
+        _restoreToken = null;
+        _restorableRecord = null;
       });
       return;
     }
@@ -76,6 +81,8 @@ class _HomeScreenState extends State<HomeScreen> {
       setState(() {
         _openError = 'PIN must be 4 to 6 numeric digits.';
         _suggestCreate = false;
+        _restoreToken = null;
+        _restorableRecord = null;
       });
       return;
     }
@@ -84,6 +91,8 @@ class _HomeScreenState extends State<HomeScreen> {
       _opening = true;
       _openError = null;
       _suggestCreate = false;
+      _restoreToken = null;
+      _restorableRecord = null;
     });
 
     try {
@@ -93,18 +102,63 @@ class _HomeScreenState extends State<HomeScreen> {
       widget.onSessionReady(session);
     } on ApiException catch (e) {
       if (!mounted) return;
+      if (e.canRestore && e.restoreToken != null && e.restorableRecord != null) {
+        setState(() {
+          _restoreToken = e.restoreToken;
+          _restorableRecord = e.restorableRecord;
+          _openError = null;
+          _suggestCreate = true;
+        });
+      } else {
+        setState(() {
+          _openError = e.message;
+          _suggestCreate = e.suggestCreate;
+          _restoreToken = null;
+          _restorableRecord = null;
+        });
+      }
+    } catch (_) {
+      if (!mounted) return;
       setState(() {
+        _openError = 'Could not reach server (${widget.api.baseUrl}). Check internet or server URL.';
+        _suggestCreate = false;
+        _restoreToken = null;
+        _restorableRecord = null;
+      });
+    } finally {
+      if (mounted) setState(() => _opening = false);
+    }
+  }
+
+  Future<void> _handleRestoreDeletedChat() async {
+    final token = _restoreToken;
+    if (token == null || _restoringDeleted) return;
+
+    setState(() => _restoringDeleted = true);
+    try {
+      final session = await widget.api.restoreDeletedChat(token);
+      if (!mounted) return;
+      _openPinController.clear();
+      setState(() {
+        _restoreToken = null;
+        _restorableRecord = null;
+      });
+      widget.onSessionReady(session);
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _restoreToken = null;
+        _restorableRecord = null;
         _openError = e.message;
         _suggestCreate = e.suggestCreate;
       });
     } catch (_) {
       if (!mounted) return;
       setState(() {
-        _openError = 'Could not reach server (${widget.api.baseUrl}). Check internet or server URL.';
-        _suggestCreate = false;
+        _openError = 'Could not restore chat. Please try again.';
       });
     } finally {
-      if (mounted) setState(() => _opening = false);
+      if (mounted) setState(() => _restoringDeleted = false);
     }
   }
 
@@ -168,6 +222,8 @@ class _HomeScreenState extends State<HomeScreen> {
       }
       _openError = null;
       _suggestCreate = false;
+      _restoreToken = null;
+      _restorableRecord = null;
     });
   }
 
@@ -375,6 +431,44 @@ class _HomeScreenState extends State<HomeScreen> {
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
           ),
         ),
+        if (_restorableRecord != null) ...[
+          const SizedBox(height: 12),
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: const Color(0xFFFFFBEB),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: const Color(0xFFFCD34D)),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  'Found Deleted Record: "${_restorableRecord!.title}" (${_restorableRecord!.code})',
+                  style: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w800,
+                    color: Color(0xFF92400E),
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  '${_restorableRecord!.daysLeft} ${_restorableRecord!.daysLeft == 1 ? "day" : "days"} left in your 30-day restore window (${_restorableRecord!.memberCount} people).',
+                  style: const TextStyle(fontSize: 12, color: Color(0xFFB45309)),
+                ),
+                const SizedBox(height: 10),
+                FilledButton.icon(
+                  key: const Key('restore_submit_btn'),
+                  onPressed: _restoringDeleted ? null : _handleRestoreDeletedChat,
+                  icon: const Icon(Icons.restore_from_trash_rounded, size: 18),
+                  label: Text(
+                    _restoringDeleted ? 'Restoring...' : 'Restore & Open Chat',
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
         if (_openError != null) ...[
           const SizedBox(height: 12),
           Container(

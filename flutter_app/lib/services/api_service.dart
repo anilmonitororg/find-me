@@ -53,10 +53,16 @@ class FindMeApiService {
   }
 
   Never _throwApiError(http.Response res, Map<String, dynamic> data) {
+    final rawRecord = data['deletedRecord'];
     throw ApiException(
       message: data['message']?.toString() ?? 'Request failed (${res.statusCode}).',
       code: data['code']?.toString() ?? '',
       suggestCreate: data['suggestCreate'] == true,
+      canRestore: data['canRestore'] == true,
+      restoreToken: data['restoreToken']?.toString(),
+      restorableRecord: rawRecord is Map<String, dynamic>
+          ? RestorableRecord.fromJson(rawRecord)
+          : null,
       statusCode: res.statusCode,
     );
   }
@@ -98,6 +104,20 @@ class FindMeApiService {
         'phone': phone.trim(),
         'pin': pin.trim(),
       }),
+    );
+
+    final data = _decodeJson(res);
+    if (res.statusCode >= 400 || data['ok'] != true) {
+      _throwApiError(res, data);
+    }
+    return ChatSession.fromJson(data);
+  }
+
+  Future<ChatSession> restoreDeletedChat(String restoreToken) async {
+    final res = await _client.post(
+      _uri('/api/groups/restore'),
+      headers: const {'Content-Type': 'application/json'},
+      body: jsonEncode({'restoreToken': restoreToken}),
     );
 
     final data = _decodeJson(res);
