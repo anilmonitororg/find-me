@@ -69,7 +69,7 @@ function connectSocket(auth: Record<string, string>): Promise<Socket> {
   });
 }
 
-describe('FIND ME End-to-End Integration (Next.js + MongoDB + Socket.IO)', () => {
+describe('Pin2Meet End-to-End Integration (Next.js + MongoDB + Socket.IO)', () => {
   before(async () => {
     await connectDB();
     await ensureSeedSettings();

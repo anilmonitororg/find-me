@@ -25,14 +25,14 @@ async function seedAdmin() {
     details: `Super Admin account "${username}" seeded/synced via seed:admin script.`,
   });
 
-  console.log(`[FIND ME] MongoDB Mode: ${getMongoModeLabel()}`);
-  console.log(`[FIND ME] Super Admin seeded successfully (username: ${username})`);
+  console.log(`[Pin2Meet] MongoDB Mode: ${getMongoModeLabel()}`);
+  console.log(`[Pin2Meet] Super Admin seeded successfully (username: ${username})`);
   await disconnectDB();
 }
 
 seedAdmin()
   .then(() => process.exit(0))
   .catch((err) => {
-    console.error('[FIND ME] Failed to seed admin:', err);
+    console.error('[Pin2Meet] Failed to seed admin:', err);
     process.exit(1);
   });

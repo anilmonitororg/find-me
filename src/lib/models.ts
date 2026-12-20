@@ -332,7 +332,7 @@ async function generateUniqueCode(): Promise<string> {
     const exists = await GroupModel.exists({ code });
     if (!exists) return code;
   }
-  return `FM-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
+  return `P2M-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
 }
 
 export function attachOnlineStatus(groupId: string, members: SerializedMember[]): SerializedMember[] {

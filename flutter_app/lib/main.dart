@@ -107,7 +107,7 @@ class _FindMeAppState extends State<FindMeApp> {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'FIND ME',
+      title: 'Pin2Meet',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         useMaterial3: true,

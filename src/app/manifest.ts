@@ -2,10 +2,10 @@ import type { MetadataRoute } from 'next';
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: 'FIND ME — Crowd & Emergency Group Chat',
-    short_name: 'FIND ME',
+    name: 'Pin2Meet — Private PIN Group Chat',
+    short_name: 'Pin2Meet',
     description:
-      'No-signup crowd & phone-free zone private group finder and real-time chat.',
+      'No-signup crowd & phone-free zone private group finder and real-time PIN chat.',
     start_url: '/',
     display: 'standalone',
     background_color: '#f8fafc',

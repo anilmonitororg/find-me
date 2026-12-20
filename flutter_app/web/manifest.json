@@ -1,11 +1,11 @@
 {
-    "name": "FIND ME",
-    "short_name": "FIND ME",
+    "name": "Pin2Meet",
+    "short_name": "Pin2Meet",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#F8FAFC",
     "theme_color": "#0D9488",
-    "description": "FIND ME — Private group chat and crowd reconnect.",
+    "description": "Pin2Meet — Private PIN group chat and crowd reconnect.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

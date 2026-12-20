@@ -101,12 +101,12 @@ export async function connectDB(): Promise<typeof mongoose> {
       }
       uri = state.mongod.getUri('findme');
       console.log(
-        `[FIND ME] MongoDB ready (${
+        `[Pin2Meet] MongoDB ready (${
           isTest ? 'ephemeral test instance' : 'persistent local ./data/mongo'
         })`
       );
     } else if (process.env.NODE_ENV !== 'production') {
-      console.log('[FIND ME] Connecting to configured MONGODB_URI');
+      console.log('[Pin2Meet] Connecting to configured MONGODB_URI');
     }
 
     state.uri = uri;

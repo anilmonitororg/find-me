@@ -1,7 +1,7 @@
 {
-  "name": "find-me",
+  "name": "pin2meet",
   "version": "1.0.0",
-  "description": "FIND ME - Real-time group coordination, lost-person private chat, and Super Admin dashboard built with Next.js (TSX), MongoDB, and Socket.IO.",
+  "description": "Pin2Meet - Private PIN group chat for crowds, phone-free zones, and Super Admin dashboard built with Next.js (TSX), MongoDB, and Socket.IO.",
   "main": "server.ts",
   "scripts": {
     "dev": "tsx server.ts",
@@ -13,7 +13,7 @@
     "test": "tsx --test tests/*.test.ts"
   },
   "keywords": [
-    "find-me",
+    "pin2meet",
     "nextjs",
     "tsx",
     "mongodb",

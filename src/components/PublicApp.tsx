@@ -367,7 +367,7 @@ export default function PublicApp() {
             <div>
               <div className="flex items-center gap-2">
                 <span className="text-lg font-extrabold tracking-tight text-slate-900">
-                  FIND ME
+                  Pin2Meet
                 </span>
                 <span className="hidden sm:inline-flex items-center rounded-full bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-[11px] font-bold text-emerald-700">
                   No Login Needed
@@ -451,7 +451,7 @@ export default function PublicApp() {
             </h1>
 
             <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
-              No account or registration required. Before entering a crowded mela, festival, station, or a venue where phones aren&apos;t allowed, save your group&apos;s names and phone numbers with a simple <strong>4–6 digit PIN</strong>. Later, borrow any phone, open <strong>FIND ME</strong>, enter your phone number &amp; PIN, and instantly call or chat live with everyone.
+              No account or registration required. Before entering a crowded mela, festival, station, or a venue where phones aren&apos;t allowed, save your group&apos;s names and phone numbers with a simple <strong>4–6 digit PIN</strong>. Later, borrow any phone, open <strong>Pin2Meet</strong>, enter your phone number &amp; PIN, and instantly call or chat live with everyone.
             </p>
 
             {/* Quick Feature Bullets */}
@@ -947,7 +947,7 @@ export default function PublicApp() {
         <section className="space-y-4 pt-2">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
             <div>
-              <h2 className="text-lg sm:text-xl font-bold text-slate-900">How FIND ME Works</h2>
+              <h2 className="text-lg sm:text-xl font-bold text-slate-900">How Pin2Meet Works</h2>
               <p className="text-xs sm:text-sm text-slate-500">
                 Simple 3-step emergency reconnection for families, friends, and event groups.
               </p>
@@ -971,7 +971,7 @@ export default function PublicApp() {
               </span>
               <h3 className="text-base font-bold text-slate-900">Login From Any Phone</h3>
               <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-                If you lose your group or couldn&apos;t carry your phone inside, open FIND ME on anyone&apos;s phone and enter any registered number + PIN.
+                If you lose your group or couldn&apos;t carry your phone inside, open Pin2Meet on anyone&apos;s phone and enter any registered number + PIN.
               </p>
             </div>
 
@@ -992,7 +992,7 @@ export default function PublicApp() {
         <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <BrandLogo size={22} />
-            <p>FIND ME — Real-time crowd coordination powered by Next.js, MongoDB &amp; Socket.IO</p>
+            <p>Pin2Meet — Real-time crowd coordination powered by Next.js, MongoDB &amp; Socket.IO</p>
           </div>
           <Link href="/admin" className="font-semibold text-slate-700 hover:text-teal-700">
             Super Admin Login →

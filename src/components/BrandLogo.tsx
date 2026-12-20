@@ -9,7 +9,7 @@ export default function BrandLogo({ size = 40, className = '' }: BrandLogoProps)
   return (
     <img
       src="/logo.png"
-      alt="FIND ME logo"
+      alt="Pin2Meet logo"
       width={size}
       height={size}
       style={{ width: size, height: size }}

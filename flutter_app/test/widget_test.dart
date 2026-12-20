@@ -73,7 +73,7 @@ void main() {
             'token': 'mock-token-123',
             'group': {
               'id': 'grp1',
-              'code': 'FM-12AB',
+              'code': 'P2M-12AB',
               'title': 'Mela Group',
               'meetingNote': '',
               'pinLength': 4,
@@ -192,14 +192,14 @@ void main() {
             'restoreToken': 'restore-tok-999',
             'deletedRecord': {
               'id': 'grp9',
-              'code': 'FM-7788',
+              'code': 'P2M-7788',
               'title': 'Mela Family',
               'creatorName': 'Rahul',
               'memberCount': 3,
               'deletedAt': 1700000000000,
               'daysLeft': 28,
             },
-            'message': 'Found deleted record "Mela Family" (FM-7788).',
+            'message': 'Found deleted record "Mela Family" (P2M-7788).',
           }),
           409,
         );
@@ -212,7 +212,7 @@ void main() {
             'token': 'restored-member-token',
             'group': {
               'id': 'grp9',
-              'code': 'FM-7788',
+              'code': 'P2M-7788',
               'title': 'Mela Family',
               'meetingNote': '',
               'pinLength': 4,
@@ -270,7 +270,7 @@ void main() {
     await tester.tap(find.byKey(const Key('open_submit_btn')));
     await tester.pumpAndSettle();
 
-    expect(find.text('Found Deleted Record: "Mela Family" (FM-7788)'), findsOneWidget);
+    expect(find.text('Found Deleted Record: "Mela Family" (P2M-7788)'), findsOneWidget);
     expect(find.textContaining('28 days left'), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('restore_submit_btn')));
@@ -293,7 +293,7 @@ void main() {
             'suggestCreate': true,
             'deletedRecord': {
               'id': 'grp9',
-              'code': 'FM-7788',
+              'code': 'P2M-7788',
               'title': 'Mela Family',
               'creatorName': 'Rahul',
               'creatorPhone': '9876543210',
@@ -321,7 +321,7 @@ void main() {
     await tester.tap(find.byKey(const Key('open_submit_btn')));
     await tester.pumpAndSettle();
 
-    expect(find.text('Chat Deleted: "Mela Family" (FM-7788)'), findsOneWidget);
+    expect(find.text('Chat Deleted: "Mela Family" (P2M-7788)'), findsOneWidget);
     expect(find.text('Creator: Rahul (9876543210)'), findsOneWidget);
     expect(find.text('Call Creator (Rahul)'), findsOneWidget);
     expect(find.byKey(const Key('restore_submit_btn')), findsNothing);

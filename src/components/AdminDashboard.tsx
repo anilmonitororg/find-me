@@ -472,14 +472,14 @@ export default function AdminDashboard() {
             className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-400 hover:text-white transition"
           >
             <ArrowLeft className="h-4 w-4" />
-            Back to FIND ME Public Site
+            Back to Pin2Meet Public Site
           </Link>
 
           <div className="rounded-3xl bg-slate-900 border border-slate-800 shadow-2xl p-6 sm:p-8 space-y-6">
             <div className="flex items-center gap-3">
               <BrandLogo size={46} className="drop-shadow-sm" />
               <div>
-                <h1 className="text-xl font-extrabold text-white">FIND ME Super Admin</h1>
+                <h1 className="text-xl font-extrabold text-white">Pin2Meet Super Admin</h1>
                 <p className="text-xs text-slate-400 mt-0.5">
                   Authorized administrators only. Public users do not need login.
                 </p>
@@ -584,7 +584,7 @@ export default function AdminDashboard() {
           <div className="flex items-center gap-2.5">
             <BrandLogo size={36} />
             <div>
-              <div className="text-sm font-extrabold text-white tracking-tight">FIND ME</div>
+              <div className="text-sm font-extrabold text-white tracking-tight">Pin2Meet</div>
               <div className="text-[11px] font-medium text-teal-400">Super Admin</div>
             </div>
           </div>

@@ -231,18 +231,18 @@ async function startServer() {
 
   httpServer.listen(port, hostname, () => {
     console.log(
-      `[FIND ME] Next.js + Socket.IO server running at http://localhost:${port} (${
+      `[Pin2Meet] Next.js + Socket.IO server running at http://localhost:${port} (${
         dev ? 'dev' : 'production'
       })`
     );
-    console.log(`[FIND ME] Super Admin Dashboard: http://localhost:${port}/admin`);
+    console.log(`[Pin2Meet] Super Admin Dashboard: http://localhost:${port}/admin`);
   });
 
   let shuttingDown = false;
   const shutdown = async () => {
     if (shuttingDown) return;
     shuttingDown = true;
-    console.log('\n[FIND ME] Shutting down cleanly...');
+    console.log('\n[Pin2Meet] Shutting down cleanly...');
     io.close();
     httpServer.close();
     await disconnectDB();
@@ -254,6 +254,6 @@ async function startServer() {
 }
 
 startServer().catch((err) => {
-  console.error('[FIND ME] Fatal startup error:', err);
+  console.error('[Pin2Meet] Fatal startup error:', err);
   process.exit(1);
 });

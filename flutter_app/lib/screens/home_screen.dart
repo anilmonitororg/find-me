@@ -319,7 +319,7 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
             const SizedBox(width: 10),
             const Text(
-              'FIND ME',
+              'Pin2Meet',
               style: TextStyle(fontWeight: FontWeight.w800, letterSpacing: -0.3),
             ),
           ],

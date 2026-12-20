@@ -132,7 +132,7 @@ export function generateGroupCode(): string {
   for (let i = 0; i < 4; i++) {
     code += alphabet[bytes[i] % alphabet.length];
   }
-  return `FM-${code}`;
+  return `P2M-${code}`;
 }
 
 export function parseCookies(cookieHeader: string | undefined | null): Record<string, string> {

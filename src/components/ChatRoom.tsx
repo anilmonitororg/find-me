@@ -839,7 +839,7 @@ export default function ChatRoom({ session, onExit, onCreateNewAfterDelete }: Ch
                   type="button"
                   onClick={() =>
                     handleCopy(
-                      `FIND ME Group: ${session.group.title} (${session.group.code})\nPIN: ${session.createdPin}\nMembers: ${members
+                      `Pin2Meet Group: ${session.group.title} (${session.group.code})\nPIN: ${session.createdPin}\nMembers: ${members
                         .map((m) => `${m.name} (${m.phone})`)
                         .join(', ')}`,
                       'pin-banner'

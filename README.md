@@ -1,10 +1,10 @@
-# FIND ME — Crowd & Phone-Free Zone Group Reconnect
+# Pin2Meet — Private PIN Group Chat for Crowds & Phone-Free Zones
 
 **Live Deployment:** [https://finddmenew.vercel.app](https://finddmenew.vercel.app)
 
-**FIND ME** is a responsive Next.js (TypeScript/TSX) + MongoDB + Socket.IO web application built for crowded events, festivals, stations, and venues where phones aren't allowed.
+**Pin2Meet** is a responsive Next.js (TypeScript/TSX) + MongoDB + Socket.IO web application built for crowded events, festivals, stations, and venues where phones aren't allowed.
 
-Anyone can save their group's names and phone numbers with a **4–6 digit numeric PIN** without creating an account. Later, anyone in the group can open **FIND ME** on any phone, enter their registered **Phone Number + PIN**, and automatically open their private group chat — see everyone's numbers, tap to call, see how many people are active right now, and message instantaneously. Only the group creator can delete the chat when everyone reconnects, moving the record into the **Super Admin Bin**.
+Anyone can save their group's names and phone numbers with a **4–6 digit numeric PIN** without creating an account. Later, anyone in the group can open **Pin2Meet** on any phone, enter their registered **Phone Number + PIN**, and automatically open their private group chat — see everyone's numbers, tap to call, see how many people are active right now, and message instantaneously. Only the group creator can delete the chat when everyone reconnects, moving the record into the **Super Admin Bin** (and the creator can restore it within 30 days).
 
 ---
 
@@ -22,7 +22,7 @@ Anyone can save their group's names and phone numbers with a **4–6 digit numer
 - **Login Protected:** Only administrators authenticate via `/admin` (HTTP-only HMAC-signed cookie + `scrypt` password hashing).
 - **Real-Time Overview:** Live metrics for Active Groups, Active Members, Online Now, Messages Sent, and Deleted in Bin.
 - **Bin & Lifecycle Controls:** Inspect chats deleted by creators or admins (`Deleted by Creator` / `Deleted by Super Admin`), view full message transcripts, **Restore** back to Active, **Purge Forever**, or **Empty Bin**.
-- **Helpdesk Tools:** Search by name, phone, or group code (`FM-XXXX`), reset a group's PIN, broadcast `[Admin Notice]` messages into a live chat, view Audit Logs, update Admin Password, and export full JSON backups.
+- **Helpdesk Tools:** Search by name, phone, or group code (`P2M-XXXX`), reset a group's PIN, broadcast `[Admin Notice]` messages into a live chat, view Audit Logs, update Admin Password, and export full JSON backups.
 
 ---
 
@@ -47,7 +47,7 @@ Copy `.env.example` to `.env.local`:
 ```bash
 cp .env.example .env.local
 ```
-- If `MONGODB_URI` is left blank locally, **FIND ME** automatically starts a persistent local MongoDB instance inside `./data/mongo`.
+- If `MONGODB_URI` is left blank locally, **Pin2Meet** automatically starts a persistent local MongoDB instance inside `./data/mongo`.
 - Default Super Admin login (unless overridden in `.env.local`):
   - **URL:** `http://localhost:3000/admin`
   - **Username:** `admin`
@@ -117,7 +117,7 @@ Because `server.ts` serves both Next.js and Socket.IO on a single port (`PORT`, 
 ├── next.config.ts                     # Next.js config & serverless tracing exclusions
 ├── src/
 │   ├── app/
-│   │   ├── page.tsx                   # Public FIND ME home route (/)
+│   │   ├── page.tsx                   # Public Pin2Meet home route (/)
 │   │   ├── admin/page.tsx             # Super Admin dashboard route (/admin)
 │   │   └── api/
 │   │       ├── health/route.ts        # Server health & Mongo mode endpoint
