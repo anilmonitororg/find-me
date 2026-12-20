@@ -279,4 +279,51 @@ void main() {
     expect(find.text('Mela Family'), findsOneWidget);
     expect(find.text('Old message before delete'), findsOneWidget);
   });
+
+  testWidgets('Team member sees creator name and phone when chat was deleted', (
+    WidgetTester tester,
+  ) async {
+    final mockClient = MockClient((request) async {
+      if (request.url.path == '/api/groups/login') {
+        return http.Response(
+          jsonEncode({
+            'ok': false,
+            'code': 'DELETED_MEMBER_NOTICE',
+            'canRestore': false,
+            'suggestCreate': true,
+            'deletedRecord': {
+              'id': 'grp9',
+              'code': 'FM-7788',
+              'title': 'Mela Family',
+              'creatorName': 'Rahul',
+              'creatorPhone': '9876543210',
+              'memberCount': 3,
+              'deletedAt': 1700000000000,
+              'daysLeft': 28,
+            },
+            'message': 'Only creator Rahul (9876543210) can restore it.',
+          }),
+          409,
+        );
+      }
+      return http.Response('{}', 404);
+    });
+
+    final api = FindMeApiService(baseUrl: 'http://localhost:3000', client: mockClient);
+
+    await tester.pumpWidget(
+      FindMeApp(apiService: api, skipBootRestore: true, enableRealtime: false),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byKey(const Key('open_phone_field')), '9876500001');
+    await tester.enterText(find.byKey(const Key('open_pin_field')), '4829');
+    await tester.tap(find.byKey(const Key('open_submit_btn')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Chat Deleted: "Mela Family" (FM-7788)'), findsOneWidget);
+    expect(find.text('Creator: Rahul (9876543210)'), findsOneWidget);
+    expect(find.text('Call Creator (Rahul)'), findsOneWidget);
+    expect(find.byKey(const Key('restore_submit_btn')), findsNothing);
+  });
 }

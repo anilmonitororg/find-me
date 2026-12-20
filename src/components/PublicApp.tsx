@@ -57,6 +57,10 @@ export default function PublicApp() {
     record: RestorableRecordInfo;
     message: string;
   } | null>(null);
+  const [deletedMemberNotice, setDeletedMemberNotice] = useState<{
+    record: RestorableRecordInfo;
+    message: string;
+  } | null>(null);
   const [joinError, setJoinError] = useState<{
     message: string;
     suggestCreate?: boolean;
@@ -133,6 +137,7 @@ export default function PublicApp() {
     }
     setJoinError(null);
     setRestorableRecord(null);
+    setDeletedMemberNotice(null);
     setCreateError(null);
   }
 
@@ -141,6 +146,7 @@ export default function PublicApp() {
     if (joining) return;
     setJoinError(null);
     setRestorableRecord(null);
+    setDeletedMemberNotice(null);
     setTopNotice(null);
 
     const cleanedPin = joinPin.replace(/\D/g, '');
@@ -165,6 +171,14 @@ export default function PublicApp() {
         if (data.code === 'DELETED_RESTORABLE' && data.restoreToken && data.deletedRecord) {
           setRestorableRecord({
             token: data.restoreToken,
+            record: data.deletedRecord as RestorableRecordInfo,
+            message: data.message,
+          });
+          setJoining(false);
+          return;
+        }
+        if (data.code === 'DELETED_MEMBER_NOTICE' && data.deletedRecord) {
+          setDeletedMemberNotice({
             record: data.deletedRecord as RestorableRecordInfo,
             message: data.message,
           });
@@ -614,6 +628,47 @@ export default function PublicApp() {
                             className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-amber-300 bg-white px-3.5 py-2.5 text-xs font-bold text-amber-900 hover:bg-amber-100/60 transition cursor-pointer"
                           >
                             Create New Instead
+                          </button>
+                        </div>
+                      </div>
+                    )}
+
+                    {deletedMemberNotice && (
+                      <div className="rounded-2xl border border-amber-300 bg-amber-50 p-4 space-y-3">
+                        <div className="flex items-start gap-2.5 text-amber-950">
+                          <Crown className="h-5 w-5 text-amber-700 shrink-0 mt-0.5" />
+                          <div className="min-w-0 space-y-1">
+                            <p className="text-sm font-extrabold">
+                              Chat Deleted: &ldquo;{deletedMemberNotice.record.title}&rdquo; ({deletedMemberNotice.record.code})
+                            </p>
+                            <p className="text-xs text-amber-900 leading-relaxed">
+                              Only the group creator can restore this deleted chat ({deletedMemberNotice.record.daysLeft}{' '}
+                              {deletedMemberNotice.record.daysLeft === 1 ? 'day' : 'days'} left in the 30-day restore window).
+                            </p>
+                            <div className="rounded-xl border border-amber-200 bg-white px-3 py-2 text-xs text-slate-800">
+                              <span className="font-bold">Creator:</span>{' '}
+                              <span className="font-semibold">{deletedMemberNotice.record.creatorName}</span>{' '}
+                              <span className="font-mono text-teal-800 font-bold">
+                                ({deletedMemberNotice.record.creatorPhone})
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+                        <div className="flex flex-col sm:flex-row gap-2">
+                          <a
+                            href={`tel:${deletedMemberNotice.record.creatorPhone.replace(/[^\d+]/g, '')}`}
+                            className="flex-1 inline-flex items-center justify-center gap-2 rounded-xl bg-teal-600 px-4 py-2.5 text-xs font-bold text-white hover:bg-teal-700 transition"
+                          >
+                            <Phone className="h-4 w-4" />
+                            Call Creator ({deletedMemberNotice.record.creatorName})
+                          </a>
+                          <button
+                            type="button"
+                            onClick={handleSwitchToCreateFromNoRecord}
+                            className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-amber-300 bg-white px-3.5 py-2.5 text-xs font-bold text-amber-900 hover:bg-amber-100/60 transition cursor-pointer"
+                          >
+                            <Plus className="h-4 w-4" />
+                            Create New
                           </button>
                         </div>
                       </div>

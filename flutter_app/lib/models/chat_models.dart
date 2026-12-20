@@ -161,6 +161,7 @@ class RestorableRecord {
     required this.code,
     required this.title,
     required this.creatorName,
+    required this.creatorPhone,
     required this.memberCount,
     required this.deletedAt,
     required this.daysLeft,
@@ -170,6 +171,7 @@ class RestorableRecord {
   final String code;
   final String title;
   final String creatorName;
+  final String creatorPhone;
   final int memberCount;
   final int deletedAt;
   final int daysLeft;
@@ -180,6 +182,7 @@ class RestorableRecord {
       code: json['code']?.toString() ?? '',
       title: json['title']?.toString() ?? 'Private Group',
       creatorName: json['creatorName']?.toString() ?? '',
+      creatorPhone: json['creatorPhone']?.toString() ?? '',
       memberCount: (json['memberCount'] as num?)?.toInt() ?? 1,
       deletedAt: (json['deletedAt'] as num?)?.toInt() ?? 0,
       daysLeft: (json['daysLeft'] as num?)?.toInt() ?? 30,

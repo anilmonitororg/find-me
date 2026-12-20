@@ -57,6 +57,20 @@ export async function POST(req: NextRequest) {
         );
       }
 
+      if (result.code === 'DELETED_MEMBER_NOTICE') {
+        return NextResponse.json(
+          {
+            ok: false,
+            code: result.code,
+            canRestore: false,
+            suggestCreate: true,
+            deletedRecord: result.deletedRecord,
+            message: result.message,
+          },
+          { status: 409 }
+        );
+      }
+
       return NextResponse.json(
         {
           ok: false,

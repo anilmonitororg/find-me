@@ -52,6 +52,7 @@ export interface RestorableRecordInfo {
   code: string;
   title: string;
   creatorName: string;
+  creatorPhone: string;
   memberCount: number;
   deletedAt: number;
   expiresAt: number;

@@ -629,14 +629,10 @@ export async function authenticateMemberLogin(input: { phone?: string; pin?: str
   }
 
   if (!matchedGroup) {
-    // Check if this phone belongs to the creator of a recently deleted chat (<= 30 days)
-    const creatorGroupIds = memberEntries
-      .filter((m) => m.isCreator)
-      .map((m) => m.groupId);
-
-    if (creatorGroupIds.length > 0) {
+    // Check if this phone + PIN belongs to a deleted chat (<= 30 days)
+    if (groupIds.length > 0) {
       const deletedCreatorGroups = await GroupModel.find({
-        _id: { $in: creatorGroupIds },
+        _id: { $in: groupIds },
         status: 'deleted',
         deletedBy: 'creator',
       })
@@ -657,31 +653,47 @@ export async function authenticateMemberLogin(input: { phone?: string; pin?: str
         const remainingMs = expiresAtMs - Date.now();
 
         if (deletedAtMs > 0 && remainingMs >= 0) {
-          const creatorEntry = memberEntries.find(
-            (m) => m.isCreator && String(m.groupId) === String(matchedDeleted!._id)
+          const matchedEntry = memberEntries.find(
+            (m) => String(m.groupId) === String(matchedDeleted!._id)
           )!;
           const memberCount = await MemberModel.countDocuments({ groupId: matchedDeleted._id });
           const daysLeft = Math.max(1, Math.ceil(remainingMs / (24 * 60 * 60 * 1000)));
+          const deletedRecord = {
+            id: String(matchedDeleted._id),
+            code: matchedDeleted.code,
+            title: matchedDeleted.title,
+            creatorName: matchedDeleted.creatorName,
+            creatorPhone: matchedDeleted.creatorPhoneDisplay,
+            memberCount,
+            deletedAt: deletedAtMs,
+            expiresAt: expiresAtMs,
+            daysLeft,
+          };
+
+          if (matchedEntry.isCreator) {
+            return {
+              ok: false as const,
+              statusCode: 409,
+              code: 'DELETED_RESTORABLE' as const,
+              suggestCreate: true,
+              canRestore: true,
+              groupId: String(matchedDeleted._id),
+              memberId: String(matchedEntry._id),
+              deletedRecord,
+              message: `Found deleted record "${matchedDeleted.title}" (${matchedDeleted.code}). You deleted it — restore available for ${daysLeft} more ${
+                daysLeft === 1 ? 'day' : 'days'
+              }.`,
+            };
+          }
 
           return {
             ok: false as const,
             statusCode: 409,
-            code: 'DELETED_RESTORABLE' as const,
+            code: 'DELETED_MEMBER_NOTICE' as const,
             suggestCreate: true,
-            canRestore: true,
-            groupId: String(matchedDeleted._id),
-            memberId: String(creatorEntry._id),
-            deletedRecord: {
-              id: String(matchedDeleted._id),
-              code: matchedDeleted.code,
-              title: matchedDeleted.title,
-              creatorName: matchedDeleted.creatorName,
-              memberCount,
-              deletedAt: deletedAtMs,
-              expiresAt: expiresAtMs,
-              daysLeft,
-            },
-            message: `Found deleted record "${matchedDeleted.title}" (${matchedDeleted.code}). You deleted it — restore available for ${daysLeft} more ${
+            canRestore: false,
+            deletedRecord,
+            message: `This chat "${matchedDeleted.title}" (${matchedDeleted.code}) was deleted. Only the creator ${matchedDeleted.creatorName} (${matchedDeleted.creatorPhoneDisplay}) can restore it within ${daysLeft} ${
               daysLeft === 1 ? 'day' : 'days'
             }.`,
           };

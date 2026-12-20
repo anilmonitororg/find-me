@@ -300,14 +300,25 @@ describe('FIND ME End-to-End Integration (Next.js + MongoDB + Socket.IO)', () =>
     sockPriya.disconnect();
     sockRahul.disconnect();
 
-    // 6. After deletion: non-creator member gets NO_RECORD_FOUND + suggestCreate
+    // 6. After deletion: wrong PIN does NOT reveal creator info
+    const wrongPinAfterDelete = await jsonRequest('/api/groups/login', {
+      method: 'POST',
+      body: JSON.stringify({ phone: '9876500001', pin: '9999' }),
+    });
+    assert.equal(wrongPinAfterDelete.res.status, 404);
+    assert.equal(wrongPinAfterDelete.body.code, 'NO_RECORD_FOUND');
+
+    // 6a. Non-creator member with valid phone+PIN sees creator name & phone and cannot restore
     const nonCreatorAfterDelete = await jsonRequest('/api/groups/login', {
       method: 'POST',
       body: JSON.stringify({ phone: '9876500001', pin: '4589' }),
     });
-    assert.equal(nonCreatorAfterDelete.res.status, 404);
-    assert.equal(nonCreatorAfterDelete.body.code, 'NO_RECORD_FOUND');
-    assert.equal(nonCreatorAfterDelete.body.suggestCreate, true);
+    assert.equal(nonCreatorAfterDelete.res.status, 409);
+    assert.equal(nonCreatorAfterDelete.body.code, 'DELETED_MEMBER_NOTICE');
+    assert.equal(nonCreatorAfterDelete.body.canRestore, false);
+    assert.equal(nonCreatorAfterDelete.body.deletedRecord.title, 'Kumbh Family Group');
+    assert.equal(nonCreatorAfterDelete.body.deletedRecord.creatorName, 'Rahul');
+    assert.equal(nonCreatorAfterDelete.body.deletedRecord.creatorPhone, '9876543210');
 
     // 6b. Creator logging in within 30 days sees Found Deleted Record (by name) and can restore
     const creatorAfterDelete = await jsonRequest('/api/groups/login', {

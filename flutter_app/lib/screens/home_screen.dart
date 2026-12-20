@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../models/chat_models.dart';
 import '../services/api_service.dart';
 
@@ -34,6 +35,7 @@ class _HomeScreenState extends State<HomeScreen> {
   bool _suggestCreate = false;
   String? _restoreToken;
   RestorableRecord? _restorableRecord;
+  RestorableRecord? _deletedMemberNotice;
 
   // Create state
   final _titleController = TextEditingController();
@@ -74,6 +76,7 @@ class _HomeScreenState extends State<HomeScreen> {
         _suggestCreate = false;
         _restoreToken = null;
         _restorableRecord = null;
+        _deletedMemberNotice = null;
       });
       return;
     }
@@ -83,6 +86,7 @@ class _HomeScreenState extends State<HomeScreen> {
         _suggestCreate = false;
         _restoreToken = null;
         _restorableRecord = null;
+        _deletedMemberNotice = null;
       });
       return;
     }
@@ -93,6 +97,7 @@ class _HomeScreenState extends State<HomeScreen> {
       _suggestCreate = false;
       _restoreToken = null;
       _restorableRecord = null;
+      _deletedMemberNotice = null;
     });
 
     try {
@@ -106,6 +111,15 @@ class _HomeScreenState extends State<HomeScreen> {
         setState(() {
           _restoreToken = e.restoreToken;
           _restorableRecord = e.restorableRecord;
+          _deletedMemberNotice = null;
+          _openError = null;
+          _suggestCreate = true;
+        });
+      } else if (e.code == 'DELETED_MEMBER_NOTICE' && e.restorableRecord != null) {
+        setState(() {
+          _deletedMemberNotice = e.restorableRecord;
+          _restoreToken = null;
+          _restorableRecord = null;
           _openError = null;
           _suggestCreate = true;
         });
@@ -115,6 +129,7 @@ class _HomeScreenState extends State<HomeScreen> {
           _suggestCreate = e.suggestCreate;
           _restoreToken = null;
           _restorableRecord = null;
+          _deletedMemberNotice = null;
         });
       }
     } catch (_) {
@@ -124,6 +139,7 @@ class _HomeScreenState extends State<HomeScreen> {
         _suggestCreate = false;
         _restoreToken = null;
         _restorableRecord = null;
+        _deletedMemberNotice = null;
       });
     } finally {
       if (mounted) setState(() => _opening = false);
@@ -224,7 +240,13 @@ class _HomeScreenState extends State<HomeScreen> {
       _suggestCreate = false;
       _restoreToken = null;
       _restorableRecord = null;
+      _deletedMemberNotice = null;
     });
+  }
+
+  Future<void> _callCreatorPhone(String phone) async {
+    final cleaned = phone.replaceAll(RegExp(r'[^\d+]'), '');
+    await launchUrl(Uri(scheme: 'tel', path: cleaned));
   }
 
   Future<void> _showServerDialog() async {
@@ -464,6 +486,65 @@ class _HomeScreenState extends State<HomeScreen> {
                   label: Text(
                     _restoringDeleted ? 'Restoring...' : 'Restore & Open Chat',
                   ),
+                ),
+              ],
+            ),
+          ),
+        ],
+        if (_deletedMemberNotice != null) ...[
+          const SizedBox(height: 12),
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: const Color(0xFFFFFBEB),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: const Color(0xFFFCD34D)),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  'Chat Deleted: "${_deletedMemberNotice!.title}" (${_deletedMemberNotice!.code})',
+                  style: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w800,
+                    color: Color(0xFF92400E),
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'Only the creator can restore this chat (${_deletedMemberNotice!.daysLeft} ${_deletedMemberNotice!.daysLeft == 1 ? "day" : "days"} left).',
+                  style: const TextStyle(fontSize: 12, color: Color(0xFFB45309)),
+                ),
+                const SizedBox(height: 8),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: const Color(0xFFFDE68A)),
+                  ),
+                  child: Text(
+                    'Creator: ${_deletedMemberNotice!.creatorName} (${_deletedMemberNotice!.creatorPhone})',
+                    style: const TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFF0F172A),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                FilledButton.icon(
+                  key: const Key('call_creator_btn'),
+                  onPressed: () => _callCreatorPhone(_deletedMemberNotice!.creatorPhone),
+                  icon: const Icon(Icons.call, size: 18),
+                  label: Text('Call Creator (${_deletedMemberNotice!.creatorName})'),
+                ),
+                const SizedBox(height: 6),
+                OutlinedButton.icon(
+                  onPressed: _switchToCreateFromSuggestion,
+                  icon: const Icon(Icons.add_circle_outline, size: 18),
+                  label: const Text('Create New Record'),
                 ),
               ],
             ),
