@@ -2,6 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
+import GooglePlayBadge from './GooglePlayBadge';
 import { FOOTER_TEXT, useAppLang } from '@/lib/i18n';
 
 interface SiteFooterProps {
@@ -16,13 +17,18 @@ export default function SiteFooter({ maxWidthClass = 'max-w-6xl' }: SiteFooterPr
     <footer className="border-t border-slate-200 bg-white/85 pt-5 pb-4 px-3.5 sm:px-6 text-xs text-slate-500">
       <div className={`${maxWidthClass} mx-auto space-y-3.5`}>
         <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0 flex-1 flex flex-wrap items-center gap-x-4 gap-y-1.5">
-            <Link href="/about" className="font-semibold text-slate-700 hover:text-teal-700">
-              {text.about}
-            </Link>
-            <Link href="/privacy" className="font-semibold text-slate-700 hover:text-teal-700">
-              {text.privacy}
-            </Link>
+          <div className="min-w-0 flex-1 space-y-2.5">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
+              <Link href="/about" className="font-semibold text-slate-700 hover:text-teal-700">
+                {text.about}
+              </Link>
+              <Link href="/privacy" className="font-semibold text-slate-700 hover:text-teal-700">
+                {text.privacy}
+              </Link>
+            </div>
+            <div>
+              <GooglePlayBadge heightClass="h-9 sm:h-10" />
+            </div>
           </div>
 
           <div

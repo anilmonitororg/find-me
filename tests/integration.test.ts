@@ -698,5 +698,7 @@ describe('Pin2Meet End-to-End Integration (Next.js + MongoDB + Socket.IO)', () =
     const aboutHtml = await aboutRes.text();
     assert.ok(aboutHtml.includes('About Pin2Meet'));
     assert.ok(aboutHtml.includes('What Is Pin2Meet?'));
+    assert.ok(aboutHtml.includes('https://play.google.com/store/apps/details?id=com.pin2meet.app'));
+    assert.ok(aboutHtml.includes('/images/google-play-badge.png'));
   });
 });

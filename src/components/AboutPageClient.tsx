@@ -4,6 +4,7 @@ import React from 'react';
 import Link from 'next/link';
 import { KeyRound, Plus } from 'lucide-react';
 import BrandRefreshButton from './BrandRefreshButton';
+import GooglePlayBadge, { PLAY_STORE_APP_URL } from './GooglePlayBadge';
 import SiteFooter from './SiteFooter';
 import { ABOUT_TEXT, useAppLang } from '@/lib/i18n';
 
@@ -123,6 +124,20 @@ export default function AboutPageClient() {
                 pin2meet.xpertbite.in
               </a>
             </p>
+            <p className="font-semibold">
+              Android App:{' '}
+              <a
+                href={PLAY_STORE_APP_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-teal-700 hover:underline break-all"
+              >
+                {PLAY_STORE_APP_URL}
+              </a>
+            </p>
+            <div className="pt-1.5">
+              <GooglePlayBadge heightClass="h-11" />
+            </div>
           </section>
         </article>
       </main>
