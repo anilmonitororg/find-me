@@ -374,12 +374,15 @@ void main() {
       final createRect = tester.getRect(find.byKey(const Key('top_tab_switcher_bar')));
       expect(createRect, openRect);
 
-      // Add Person increments counter cleanly toward 500 capacity
-      expect(find.text('People List (3/500)'), findsOneWidget);
+      // Initially shows 1 person field (Person #2); clicking Add Person reveals next (Person #3)
+      expect(find.text('People List (2/500)'), findsOneWidget);
+      expect(find.text('Person #2 Name'), findsOneWidget);
+      expect(find.text('Person #3 Name'), findsNothing);
       await tester.ensureVisible(find.byKey(const Key('add_person_btn')));
       await tester.tap(find.byKey(const Key('add_person_btn')));
       await tester.pumpAndSettle();
-      expect(find.text('People List (4/500)'), findsOneWidget);
+      expect(find.text('People List (3/500)'), findsOneWidget);
+      expect(find.text('Person #3 Name'), findsOneWidget);
 
       // Create PIN also strictly caps at 4 digits
       await tester.enterText(find.byKey(const Key('create_pin_field')), '123456');

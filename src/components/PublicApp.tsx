@@ -80,7 +80,7 @@ export default function PublicApp() {
   const [meetingNote, setMeetingNote] = useState('');
   const [creatorName, setCreatorName] = useState('');
   const [creatorPhone, setCreatorPhone] = useState('');
-  const [memberRows, setMemberRows] = useState<MemberDraftRow[]>([makeRow(), makeRow()]);
+  const [memberRows, setMemberRows] = useState<MemberDraftRow[]>([makeRow()]);
   const [createPin, setCreatePin] = useState('');
   const [createPinVisible, setCreatePinVisible] = useState(false);
   const [creating, setCreating] = useState(false);
@@ -336,7 +336,7 @@ export default function PublicApp() {
       setMeetingNote('');
       setCreatorName('');
       setCreatorPhone('');
-      setMemberRows([makeRow(), makeRow()]);
+      setMemberRows([makeRow()]);
       setCreatePin('');
     } catch {
       setCreateError('Network error while creating group. Please try again.');

@@ -57,7 +57,6 @@ class _HomeScreenState extends State<HomeScreen> {
 
   final List<_MemberRowControllers> _memberRows = [
     _MemberRowControllers(),
-    _MemberRowControllers(),
   ];
 
   @override
