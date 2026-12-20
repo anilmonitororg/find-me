@@ -33,6 +33,52 @@ const FEATURE_ICON_META = [
   { iconBg: 'bg-amber-50 text-amber-700', icon: Crown },
 ] as const;
 
+function MobileCardPager({
+  count,
+  index,
+  onSelect,
+  onNext,
+  ariaPrefix,
+  nextLabel,
+}: {
+  count: number;
+  index: number;
+  onSelect: (idx: number) => void;
+  onNext: () => void;
+  ariaPrefix: string;
+  nextLabel: string;
+}) {
+  return (
+    <div className="border-t border-slate-100 pt-2.5 flex items-center justify-between gap-2">
+      <div className="flex items-center gap-1.5">
+        {Array.from({ length: count }, (_, idx) => (
+          <button
+            key={idx}
+            type="button"
+            aria-label={`${ariaPrefix} ${idx + 1}`}
+            onClick={() => onSelect(idx)}
+            className={`h-1.5 rounded-full transition-all cursor-pointer ${
+              idx === index ? 'w-5 bg-teal-600' : 'w-1.5 bg-slate-300'
+            }`}
+          />
+        ))}
+        <span className="text-[11px] font-mono text-slate-400 ml-1">
+          {index + 1}/{count}
+        </span>
+      </div>
+
+      <button
+        type="button"
+        onClick={onNext}
+        className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100 hover:text-teal-700 focus:outline-none active:scale-[0.98] transition cursor-pointer shrink-0"
+      >
+        <span>{nextLabel}</span>
+        <ArrowRight className="h-3.5 w-3.5" />
+      </button>
+    </div>
+  );
+}
+
 export default function PublicApp() {
   const [lang] = useAppLang();
   const t = HOME_TEXT[lang];
@@ -601,58 +647,47 @@ export default function PublicApp() {
           {/* Feature Cards: Single Next-switcher card above Open My Chat on phones; side column on desktop */}
           <div className="lg:col-span-5 lg:col-start-1 lg:row-start-2 min-w-0 order-2 lg:order-none">
             <div className="lg:hidden">
-              {(() => {
-                const current = t.features[featureIndex];
-                const meta = FEATURE_ICON_META[featureIndex];
-                const Icon = meta.icon;
-                return (
-                  <div className="rounded-2xl bg-white/95 border border-slate-200/80 p-3.5 shadow-2xs space-y-2.5">
-                    <div className="flex items-start gap-3">
+              <div className="rounded-2xl bg-white/95 border border-slate-200/80 p-3.5 shadow-2xs space-y-2.5">
+                <div className="grid grid-cols-1">
+                  {t.features.map((item, idx) => {
+                    const meta = FEATURE_ICON_META[idx];
+                    const Icon = meta.icon;
+                    const isActive = idx === featureIndex;
+                    return (
                       <div
-                        className={`h-9 w-9 rounded-xl ${meta.iconBg} flex items-center justify-center shrink-0`}
+                        key={item.title}
+                        aria-hidden={!isActive}
+                        className={`col-start-1 row-start-1 flex items-start gap-3 transition-opacity duration-150 ${
+                          isActive
+                            ? 'opacity-100'
+                            : 'opacity-0 invisible pointer-events-none select-none'
+                        }`}
                       >
-                        <Icon className="h-4 w-4" />
+                        <div
+                          className={`h-9 w-9 rounded-xl ${meta.iconBg} flex items-center justify-center shrink-0`}
+                        >
+                          <Icon className="h-4 w-4" />
+                        </div>
+                        <div className="min-w-0">
+                          <h3 className="text-sm font-bold text-slate-900">{item.title}</h3>
+                          <p className="text-xs text-slate-500 mt-0.5 leading-relaxed">
+                            {item.description}
+                          </p>
+                        </div>
                       </div>
-                      <div className="min-w-0">
-                        <h3 className="text-sm font-bold text-slate-900">{current.title}</h3>
-                        <p className="text-xs text-slate-500 mt-0.5 leading-relaxed">
-                          {current.description}
-                        </p>
-                      </div>
-                    </div>
+                    );
+                  })}
+                </div>
 
-                    <div className="border-t border-slate-100 pt-2.5 flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-1.5">
-                        {t.features.map((item, idx) => (
-                          <button
-                            key={item.title}
-                            type="button"
-                            aria-label={`View feature ${idx + 1}`}
-                            onClick={() => setFeatureIndex(idx)}
-                            className={`h-1.5 rounded-full transition-all cursor-pointer ${
-                              idx === featureIndex ? 'w-5 bg-teal-600' : 'w-1.5 bg-slate-300'
-                            }`}
-                          />
-                        ))}
-                        <span className="text-[11px] font-mono text-slate-400 ml-1">
-                          {featureIndex + 1}/{t.features.length}
-                        </span>
-                      </div>
-
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setFeatureIndex((prev) => (prev + 1) % t.features.length)
-                        }
-                        className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100 hover:text-teal-700 focus:outline-none active:scale-[0.98] transition cursor-pointer shrink-0"
-                      >
-                        <span>{t.nextBtn}</span>
-                        <ArrowRight className="h-3.5 w-3.5" />
-                      </button>
-                    </div>
-                  </div>
-                );
-              })()}
+                <MobileCardPager
+                  count={t.features.length}
+                  index={featureIndex}
+                  onSelect={setFeatureIndex}
+                  onNext={() => setFeatureIndex((prev) => (prev + 1) % t.features.length)}
+                  ariaPrefix="View feature"
+                  nextLabel={t.nextBtn}
+                />
+              </div>
             </div>
 
             <div className="hidden lg:grid lg:grid-cols-1 gap-3">
@@ -731,47 +766,36 @@ export default function PublicApp() {
 
           {/* Mobile Single Card + Next Button */}
           <div className="md:hidden">
-            {(() => {
-              const current = t.useCases[useCaseIndex];
-              return (
-                <div className="rounded-2xl bg-white border border-slate-200 p-4 shadow-2xs space-y-3">
-                  <div className="space-y-1.5">
-                    <h3 className="text-sm font-bold text-slate-900">{current.title}</h3>
-                    <p className="text-xs text-slate-600 leading-relaxed">{current.description}</p>
-                  </div>
-
-                  <div className="border-t border-slate-100 pt-2.5 flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-1.5">
-                      {t.useCases.map((item, idx) => (
-                        <button
-                          key={item.title}
-                          type="button"
-                          aria-label={`View use case ${idx + 1}`}
-                          onClick={() => setUseCaseIndex(idx)}
-                          className={`h-1.5 rounded-full transition-all cursor-pointer ${
-                            idx === useCaseIndex ? 'w-5 bg-teal-600' : 'w-1.5 bg-slate-300'
-                          }`}
-                        />
-                      ))}
-                      <span className="text-[11px] font-mono text-slate-400 ml-1">
-                        {useCaseIndex + 1}/{t.useCases.length}
-                      </span>
-                    </div>
-
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setUseCaseIndex((prev) => (prev + 1) % t.useCases.length)
-                      }
-                      className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100 hover:text-teal-700 focus:outline-none active:scale-[0.98] transition cursor-pointer shrink-0"
+            <div className="rounded-2xl bg-white border border-slate-200 p-4 shadow-2xs space-y-3">
+              <div className="grid grid-cols-1">
+                {t.useCases.map((item, idx) => {
+                  const isActive = idx === useCaseIndex;
+                  return (
+                    <div
+                      key={item.title}
+                      aria-hidden={!isActive}
+                      className={`col-start-1 row-start-1 space-y-1.5 transition-opacity duration-150 ${
+                        isActive
+                          ? 'opacity-100'
+                          : 'opacity-0 invisible pointer-events-none select-none'
+                      }`}
                     >
-                      <span>{t.nextBtn}</span>
-                      <ArrowRight className="h-3.5 w-3.5" />
-                    </button>
-                  </div>
-                </div>
-              );
-            })()}
+                      <h3 className="text-sm font-bold text-slate-900">{item.title}</h3>
+                      <p className="text-xs text-slate-600 leading-relaxed">{item.description}</p>
+                    </div>
+                  );
+                })}
+              </div>
+
+              <MobileCardPager
+                count={t.useCases.length}
+                index={useCaseIndex}
+                onSelect={setUseCaseIndex}
+                onNext={() => setUseCaseIndex((prev) => (prev + 1) % t.useCases.length)}
+                ariaPrefix="View use case"
+                nextLabel={t.nextBtn}
+              />
+            </div>
           </div>
 
           {/* Tablet / Desktop Grid */}

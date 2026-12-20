@@ -114,9 +114,9 @@ export const HOME_TEXT: Record<
           'See how many group members are logged in and active right now with instant messaging.',
       },
       {
-        title: 'End-to-End Encrypted & Private',
+        title: 'End-to-End Encrypted Chat',
         description:
-          'Your chat is end-to-end encrypted and safe—no one can read your messages except you and your group.',
+          'Your chat is end-to-end encrypted—no one can read your messages except your group.',
       },
       {
         title: 'Creator-Controlled Cleanup',
@@ -257,9 +257,9 @@ export const HOME_TEXT: Record<
           'देखें कि अभी ग्रुप में कितने लोग लॉग इन हैं और बिना किसी देरी के तुरंत चैट करें।',
       },
       {
-        title: 'एंड-टू-एंड एन्क्रिप्टेड और पूरी तरह सुरक्षित',
+        title: 'एंड-टू-एंड एन्क्रिप्टेड चैट',
         description:
-          'आपकी चैट एंड-टू-एंड एन्क्रिप्टेड और सुरक्षित है—आप और आपके ग्रुप के अलावा कोई भी आपके संदेश नहीं पढ़ सकता।',
+          'आपकी चैट एंड-टू-एंड एन्क्रिप्टेड है—आपके ग्रुप के अलावा कोई इसे नहीं पढ़ सकता।',
       },
       {
         title: 'क्रिएटर के नियंत्रण में डिलीट सुविधा',
