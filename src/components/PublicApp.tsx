@@ -16,8 +16,6 @@ import {
   MessageSquare,
   Phone,
   Plus,
-  Shield,
-  Sparkles,
   Trash2,
   UserPlus,
   Users,
@@ -414,51 +412,9 @@ export default function PublicApp() {
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
             <BrandLogo size={40} className="drop-shadow-xs" />
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="text-lg font-extrabold tracking-tight text-slate-900">
-                  Pin2Meet
-                </span>
-                <span className="hidden sm:inline-flex items-center rounded-full bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-[11px] font-bold text-emerald-700">
-                  No Login Needed
-                </span>
-              </div>
-              <p className="text-[11px] text-slate-500 hidden xs:block">
-                Instant crowd &amp; no-phone zone group reconnect
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setActiveTab('join')}
-              className={`hidden sm:inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold transition cursor-pointer ${
-                activeTab === 'join'
-                  ? 'bg-teal-50 text-teal-800 border border-teal-200'
-                  : 'text-slate-600 hover:bg-slate-100'
-              }`}
-            >
-              Find Chat
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveTab('create')}
-              className={`hidden sm:inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold transition cursor-pointer ${
-                activeTab === 'create'
-                  ? 'bg-teal-50 text-teal-800 border border-teal-200'
-                  : 'text-slate-600 hover:bg-slate-100'
-              }`}
-            >
-              Create Record
-            </button>
-            <Link
-              href="/admin"
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-900 px-3 py-2 text-xs font-semibold text-white hover:bg-slate-800 transition"
-            >
-              <Shield className="h-3.5 w-3.5 text-teal-400" />
-              <span>Super Admin</span>
-            </Link>
+            <span className="text-lg font-extrabold tracking-tight text-slate-900">
+              Pin2Meet
+            </span>
           </div>
         </div>
       </header>
@@ -490,11 +446,6 @@ export default function PublicApp() {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-start">
           {/* Left Column: Clear Public Information */}
           <div className="lg:col-span-5 space-y-5">
-            <div className="inline-flex items-center gap-2 rounded-full bg-white border border-teal-200 px-3.5 py-1.5 text-xs font-bold text-teal-800 shadow-2xs">
-              <Sparkles className="h-3.5 w-3.5 text-teal-600" />
-              Built for Crowded Events &amp; Phone-Free Zones
-            </div>
-
             <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-900 leading-[1.15]">
               Lost in a crowd or without your phone?{' '}
               <span className="text-teal-600">Find your people in seconds.</span>
@@ -523,9 +474,9 @@ export default function PublicApp() {
                   <MessageSquare className="h-4 w-4" />
                 </div>
                 <div>
-                  <h3 className="text-sm font-bold text-slate-900">Instant Socket.IO Chat &amp; Live Online Count</h3>
+                  <h3 className="text-sm font-bold text-slate-900">Instant Chat &amp; Live Online Count</h3>
                   <p className="text-xs text-slate-500 mt-0.5">
-                    See exactly how many group members are logged in and active right now with zero-delay messaging.
+                    See how many group members are logged in and active right now with instant messaging.
                   </p>
                 </div>
               </div>
@@ -1143,47 +1094,47 @@ export default function PublicApp() {
           </div>
         </section>
 
-        {/* Multilingual FAQ (English + Hinglish + Hindi) for Search Discoverability */}
+        {/* Frequently Asked Questions */}
         <section className="space-y-4 pt-2">
           <div>
             <h2 className="text-lg sm:text-xl font-bold text-slate-900">
-              Frequently Asked Questions (English, Hinglish &amp; हिंदी)
+              Frequently Asked Questions
             </h2>
             <p className="text-xs sm:text-sm text-slate-500">
-              Pin2Meet • PIN2meet • Pin 2 Meet • Pin Two Meet • Pin 2 Met • Pintomeet — temporary group chat with zero login.
+              Quick answers on how Pin2Meet works for trips, events, and crowds.
             </p>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
             <div className="rounded-2xl bg-white border border-slate-200 p-4 space-y-1.5 shadow-2xs">
               <h3 className="text-sm font-bold text-slate-900">
-                How does a 4-digit PIN team chat work without signup?
+                How does Pin2Meet work without signup?
               </h3>
               <p className="text-xs text-slate-600 leading-relaxed">
-                Add up to 500 squad names and 10-digit phone numbers once with a 4-digit numeric PIN. Anyone listed can open the temporary group chat from any browser or phone without creating an account.
+                Save your group names and 10-digit phone numbers (up to 500 people) with a 4-digit PIN. Any added member can log in with their number and PIN on any phone.
               </p>
             </div>
             <div className="rounded-2xl bg-white border border-slate-200 p-4 space-y-1.5 shadow-2xs">
               <h3 className="text-sm font-bold text-slate-900">
-                Bheed, mela ya trip me phone kho jaye to kya kare?
+                What if I lose my group or don&apos;t have my phone?
               </h3>
               <p className="text-xs text-slate-600 leading-relaxed">
-                Kisi bhi aas-paas ke vyakti ke phone par <strong>pin2meet.xpertbite.in</strong> kholein, apna 10-digit registered number aur 4-digit PIN dalein — saare group contacts, Call button aur live chat apne aap open ho jayenge.
+                Open Pin2Meet on anyone&apos;s phone, enter your registered number and 4-digit PIN, and instantly see all member numbers, call buttons, and live group chat.
               </p>
             </div>
             <div className="rounded-2xl bg-white border border-slate-200 p-4 space-y-1.5 shadow-2xs">
               <h3 className="text-sm font-bold text-slate-900">
-                भीड़ या कुंभ मेला में परिवार से बिछड़ने पर कैसे जुड़ें?
+                Can each member have their own 4-digit PIN?
               </h3>
               <p className="text-xs text-slate-600 leading-relaxed">
-                बिना लॉगिन प्राइवेट ग्रुप चैट में पहले से सेव 10 अंकों का नंबर और 4 अंक का पिन डालकर किसी भी फ़ोन से तुरंत अपने परिवार का नंबर देखें, कॉल करें और लाइव चैट करें।
+                Yes. Tick the individual PIN checkbox while creating a group to give each person a unique 4-digit PIN, or keep one shared PIN for the whole group.
               </p>
             </div>
             <div className="rounded-2xl bg-white border border-slate-200 p-4 space-y-1.5 shadow-2xs">
               <h3 className="text-sm font-bold text-slate-900">
-                Can a creator delete and restore a trip or function record?
+                Who can delete or restore a group chat?
               </h3>
               <p className="text-xs text-slate-600 leading-relaxed">
-                Yes. Only the group creator can delete the chat when the trip, yatra, or wedding function ends. Team members see the creator&apos;s name &amp; phone, and the creator can restore it within 30 days.
+                Only the group creator can delete the chat or download the full transcript. If deleted, only the creator can restore it within 30 days.
               </p>
             </div>
           </div>
@@ -1194,21 +1145,21 @@ export default function PublicApp() {
         <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <BrandLogo size={22} />
-            <p>Pin2Meet — Real-time crowd coordination powered by Next.js, MongoDB &amp; Socket.IO</p>
+            <p>© {new Date().getFullYear()} Pin2Meet. All rights reserved.</p>
           </div>
           <div className="flex flex-wrap items-center justify-center gap-4">
             <Link href="/privacy" className="font-semibold text-slate-700 hover:text-teal-700">
               Privacy Policy
             </Link>
-            <a
-              href="mailto:anilarangi6@gmail.com"
-              className="font-semibold text-slate-700 hover:text-teal-700"
-            >
-              anilarangi6@gmail.com
-            </a>
-            <Link href="/admin" className="font-semibold text-slate-700 hover:text-teal-700">
-              Super Admin Login →
-            </Link>
+            <span className="text-slate-600">
+              Help:{' '}
+              <a
+                href="mailto:anilarangi6@gmail.com"
+                className="font-semibold text-slate-700 hover:text-teal-700 underline underline-offset-2"
+              >
+                anilarangi6@gmail.com
+              </a>
+            </span>
           </div>
         </div>
       </footer>

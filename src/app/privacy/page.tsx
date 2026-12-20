@@ -175,8 +175,7 @@ export default function PrivacyPolicyPage() {
                 over your carrier or device dialer, not through our servers.
               </li>
               <li>
-                Deliver real-time chat messages via Socket.IO WebSockets or encrypted HTTPS REST
-                Live Sync.
+                Deliver real-time chat messages securely to authenticated members of the group.
               </li>
               <li>
                 Allow authorized administrators on the protected Super Admin dashboard to handle
@@ -215,8 +214,8 @@ export default function PrivacyPolicyPage() {
               </li>
               <li>
                 <strong>Permanent Purge:</strong> Deleted records can be permanently erased from our
-                MongoDB database (all group metadata, members, and messages removed) through the
-                Super Admin purge / Empty Bin action or upon verified user deletion request.
+                database (all group metadata, members, and messages removed) through the
+                administrative purge / Empty Bin action or upon verified user deletion request.
               </li>
             </ul>
           </section>
