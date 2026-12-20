@@ -999,27 +999,73 @@ export default function PublicApp() {
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
             <div className="rounded-2xl bg-white border border-slate-200 p-4 space-y-1.5 shadow-2xs">
-              <h3 className="text-sm font-bold text-slate-900">Trips, Tours &amp; Yatras</h3>
+              <h3 className="text-sm font-bold text-slate-900">Trips, Tours &amp; Yatra Group Tracker</h3>
               <p className="text-xs text-slate-600 leading-relaxed">
-                Make a team for a road trip, college tour, trek, or family pilgrimage so nobody gets stranded if a phone battery dies.
+                Make a team for a trip, college tour, trek, or family yatra so nobody gets lost if a phone battery dies (lost phone reconnect).
               </p>
             </div>
             <div className="rounded-2xl bg-white border border-slate-200 p-4 space-y-1.5 shadow-2xs">
-              <h3 className="text-sm font-bold text-slate-900">Melas &amp; Big Festivals</h3>
+              <h3 className="text-sm font-bold text-slate-900">Crowd Group Finder &amp; Kumbh Mela</h3>
               <p className="text-xs text-slate-600 leading-relaxed">
-                Stay connected with elders and kids in crowded melas, fairs, concerts, or railway stations without installing heavy apps.
+                Kumbh Mela family reconnect &amp; festival crowd group finder: bheed ya mela me parivar se bichhadne par turant call aur chat karein.
               </p>
             </div>
             <div className="rounded-2xl bg-white border border-slate-200 p-4 space-y-1.5 shadow-2xs">
-              <h3 className="text-sm font-bold text-slate-900">Weddings &amp; All Functions</h3>
+              <h3 className="text-sm font-bold text-slate-900">Wedding &amp; All Function Team App</h3>
               <p className="text-xs text-slate-600 leading-relaxed">
-                Coordinate wedding volunteers, event crews, and family teams with one shared 4–6 digit PIN and live chat.
+                Wedding, sangeet, corporate event ya kisi bhi function ke liye temporary group chat (no signup) — bas ek 4–6 digit PIN team chat banayein.
               </p>
             </div>
             <div className="rounded-2xl bg-white border border-slate-200 p-4 space-y-1.5 shadow-2xs">
-              <h3 className="text-sm font-bold text-slate-900">Phone-Free Zones &amp; Temples</h3>
+              <h3 className="text-sm font-bold text-slate-900">No Phone Zone &amp; Locker Reconnect</h3>
               <p className="text-xs text-slate-600 leading-relaxed">
-                Where phones must stay in lockers (temples, exams, venues), borrow any phone outside, enter your number + PIN, and meet right away.
+                Jahan phone allow nahi hota (temple, exam center, venue), wahan bahar kisi ke bhi phone par apna number + PIN dalkar group se milein.
+              </p>
+            </div>
+          </div>
+        </section>
+
+        {/* Multilingual FAQ (English + Hinglish + Hindi) for Search Discoverability */}
+        <section className="space-y-4 pt-2">
+          <div>
+            <h2 className="text-lg sm:text-xl font-bold text-slate-900">
+              Frequently Asked Questions (English, Hinglish &amp; हिंदी)
+            </h2>
+            <p className="text-xs sm:text-sm text-slate-500">
+              Pin2Meet • PIN2meet • Pin 2 Meet • Pin Two Meet • Pin 2 Met • Pintomeet — temporary group chat with zero login.
+            </p>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+            <div className="rounded-2xl bg-white border border-slate-200 p-4 space-y-1.5 shadow-2xs">
+              <h3 className="text-sm font-bold text-slate-900">
+                How does a 4–6 digit PIN team chat work without signup?
+              </h3>
+              <p className="text-xs text-slate-600 leading-relaxed">
+                Add your squad&apos;s names and phone numbers once with a 4 to 6 digit numeric PIN. Anyone listed can open the temporary group chat from any browser or phone without creating an account.
+              </p>
+            </div>
+            <div className="rounded-2xl bg-white border border-slate-200 p-4 space-y-1.5 shadow-2xs">
+              <h3 className="text-sm font-bold text-slate-900">
+                Bheed, mela ya trip me phone kho jaye to kya kare?
+              </h3>
+              <p className="text-xs text-slate-600 leading-relaxed">
+                Kisi bhi aas-paas ke vyakti ke phone par <strong>pin2meet.xpertbite.in</strong> kholein, apna registered number aur 4–6 digit PIN dalein — saare group contacts, Call button aur live chat apne aap open ho jayenge.
+              </p>
+            </div>
+            <div className="rounded-2xl bg-white border border-slate-200 p-4 space-y-1.5 shadow-2xs">
+              <h3 className="text-sm font-bold text-slate-900">
+                भीड़ या कुंभ मेला में परिवार से बिछड़ने पर कैसे जुड़ें?
+              </h3>
+              <p className="text-xs text-slate-600 leading-relaxed">
+                बिना लॉगिन प्राइवेट ग्रुप चैट में पहले से सेव नंबर और 4–6 अंक का पिन डालकर किसी भी फ़ोन से तुरंत अपने परिवार का नंबर देखें, कॉल करें और लाइव चैट करें।
+              </p>
+            </div>
+            <div className="rounded-2xl bg-white border border-slate-200 p-4 space-y-1.5 shadow-2xs">
+              <h3 className="text-sm font-bold text-slate-900">
+                Can a creator delete and restore a trip or function record?
+              </h3>
+              <p className="text-xs text-slate-600 leading-relaxed">
+                Yes. Only the group creator can delete the chat when the trip, yatra, or wedding function ends. Team members see the creator&apos;s name &amp; phone, and the creator can restore it within 30 days.
               </p>
             </div>
           </div>
