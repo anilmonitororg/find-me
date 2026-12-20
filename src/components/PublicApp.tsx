@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import {
   AlertCircle,
@@ -12,42 +12,15 @@ import {
   EyeOff,
   KeyRound,
   Lock,
-  MapPin,
   MessageSquare,
   Phone,
   Plus,
-  Trash2,
   UserPlus,
-  Users,
 } from 'lucide-react';
 import ChatRoom from './ChatRoom';
 import BrandLogo from './BrandLogo';
+import CreateGroupForm, { cleanPhoneInput } from './CreateGroupForm';
 import type { ChatSessionState, RestorableRecordInfo } from '@/types/findme';
-
-interface MemberDraftRow {
-  uid: string;
-  name: string;
-  phone: string;
-  pin: string;
-}
-
-const MAX_GROUP_PEOPLE = 500;
-
-function cleanPhoneInput(raw: string): string {
-  const digits = raw.replace(/\D/g, '');
-  if (digits.length === 11 && digits.startsWith('0')) return digits.slice(1);
-  if (digits.length === 12 && digits.startsWith('91')) return digits.slice(2);
-  return digits.slice(0, 10);
-}
-
-function makeRow(): MemberDraftRow {
-  return {
-    uid: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-    name: '',
-    phone: '',
-    pin: '',
-  };
-}
 
 export default function PublicApp() {
   const [activeTab, setActiveTab] = useState<'join' | 'create'>('join');
@@ -75,18 +48,8 @@ export default function PublicApp() {
     suggestCreate?: boolean;
   } | null>(null);
 
-  // Create Record state
-  const [groupTitle, setGroupTitle] = useState('');
-  const [meetingNote, setMeetingNote] = useState('');
-  const [creatorName, setCreatorName] = useState('');
-  const [creatorPhone, setCreatorPhone] = useState('');
-  const [memberRows, setMemberRows] = useState<MemberDraftRow[]>([makeRow()]);
-  const [individualPins, setIndividualPins] = useState(false);
-  const [creatorPin, setCreatorPin] = useState('');
-  const [createPin, setCreatePin] = useState('');
-  const [createPinVisible, setCreatePinVisible] = useState(false);
-  const [creating, setCreating] = useState(false);
-  const [createError, setCreateError] = useState<string | null>(null);
+  // Create Record prefill from No Record suggestion
+  const [prefillCreatePhone, setPrefillCreatePhone] = useState('');
 
   // Restore session in current tab on reload
   useEffect(() => {
@@ -135,21 +98,14 @@ export default function PublicApp() {
     };
   }, []);
 
-  const filledPeopleCount = useMemo(() => {
-    const hasCreator = creatorName.trim() || creatorPhone.trim() ? 1 : 0;
-    const extraCount = memberRows.filter((r) => r.name.trim() || r.phone.trim()).length;
-    return hasCreator + extraCount;
-  }, [creatorName, creatorPhone, memberRows]);
-
   function handleSwitchToCreateFromNoRecord() {
     setActiveTab('create');
-    if (joinPhone.trim() && !creatorPhone.trim()) {
-      setCreatorPhone(joinPhone.trim());
+    if (joinPhone.trim()) {
+      setPrefillCreatePhone(joinPhone.trim());
     }
     setJoinError(null);
     setRestorableRecord(null);
     setDeletedMemberNotice(null);
-    setCreateError(null);
   }
 
   async function handleJoinSubmit(e: React.FormEvent) {
@@ -266,106 +222,6 @@ export default function PublicApp() {
     }
   }
 
-  async function handleCreateSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    if (creating) return;
-    setCreateError(null);
-    setTopNotice(null);
-
-    const cleanedCreatorPhone = cleanPhoneInput(creatorPhone);
-    const cleanedSharedPin = createPin.replace(/\D/g, '').slice(0, 4);
-    const cleanedCreatorPin = individualPins
-      ? creatorPin.replace(/\D/g, '').slice(0, 4)
-      : cleanedSharedPin;
-
-    if (!creatorName.trim() || !/^\d{10}$/.test(cleanedCreatorPhone)) {
-      setCreateError('Please enter Creator Name and a valid 10-digit Creator Phone Number.');
-      return;
-    }
-    if (!/^\d{4}$/.test(cleanedCreatorPin)) {
-      setCreateError(
-        individualPins
-          ? 'Please enter a valid 4-digit PIN for Creator.'
-          : 'PIN must be 4 numeric digits.'
-      );
-      return;
-    }
-
-    for (let i = 0; i < memberRows.length; i++) {
-      const rowName = memberRows[i].name.trim();
-      const rowPhone = cleanPhoneInput(memberRows[i].phone);
-      const rowPin = memberRows[i].pin.replace(/\D/g, '').slice(0, 4);
-      if (!rowName && !memberRows[i].phone.trim() && (!individualPins || !rowPin)) continue;
-      if (!rowName) {
-        setCreateError(`Please enter a name for Person #${i + 2}.`);
-        return;
-      }
-      if (!/^\d{10}$/.test(rowPhone)) {
-        setCreateError(`Please enter a valid 10-digit phone number for ${rowName}.`);
-        return;
-      }
-      if (individualPins && !/^\d{4}$/.test(rowPin)) {
-        setCreateError(`Please enter a valid 4-digit PIN for ${rowName}.`);
-        return;
-      }
-    }
-
-    setCreating(true);
-    try {
-      const res = await fetch('/api/groups', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          title: groupTitle.trim(),
-          meetingNote: meetingNote.trim(),
-          creatorName: creatorName.trim(),
-          creatorPhone: cleanedCreatorPhone,
-          individualPins,
-          creatorPin: individualPins ? cleanedCreatorPin : undefined,
-          pin: cleanedCreatorPin,
-          members: memberRows.map((r) => ({
-            name: r.name.trim(),
-            phone: cleanPhoneInput(r.phone),
-            ...(individualPins ? { pin: r.pin.replace(/\D/g, '').slice(0, 4) } : {}),
-          })),
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok || !data.ok) {
-        setCreateError(data.message || 'Could not create group record.');
-        setCreating(false);
-        return;
-      }
-
-      try {
-        sessionStorage.setItem('findme_session_token', data.token);
-      } catch {
-        // ignore
-      }
-
-      setSession({
-        token: data.token,
-        group: data.group,
-        member: data.member,
-        members: data.members,
-        messages: data.messages,
-        createdPin: cleanedCreatorPin,
-      });
-      setGroupTitle('');
-      setMeetingNote('');
-      setCreatorName('');
-      setCreatorPhone('');
-      setCreatorPin('');
-      setMemberRows([makeRow()]);
-      setCreatePin('');
-      setIndividualPins(false);
-    } catch {
-      setCreateError('Network error while creating group. Please try again.');
-    } finally {
-      setCreating(false);
-    }
-  }
-
   function handleExitChat(notice?: { type: 'deleted' | 'left'; message: string }) {
     try {
       sessionStorage.removeItem('findme_session_token');
@@ -416,6 +272,14 @@ export default function PublicApp() {
               Pin2Meet
             </span>
           </div>
+
+          <Link
+            href="/create"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-teal-600 px-3.5 py-2 text-xs font-bold text-white shadow-xs hover:bg-teal-700 active:scale-[0.99] transition"
+          >
+            <Plus className="h-3.5 w-3.5" />
+            <span>Create</span>
+          </Link>
         </div>
       </header>
 
@@ -502,10 +366,7 @@ export default function PublicApp() {
               <div className="grid grid-cols-2 bg-slate-100 p-1.5 gap-1.5 border-b border-slate-200">
                 <button
                   type="button"
-                  onClick={() => {
-                    setActiveTab('join');
-                    setCreateError(null);
-                  }}
+                  onClick={() => setActiveTab('join')}
                   className={`flex items-center justify-center gap-2 rounded-2xl py-3 px-3 text-xs sm:text-sm font-bold transition cursor-pointer ${
                     activeTab === 'join'
                       ? 'bg-white text-teal-700 shadow-sm'
@@ -736,277 +597,14 @@ export default function PublicApp() {
 
               {/* TAB 2: CREATE GROUP RECORD WITH CREATOR + PEOPLE LIST + 4 DIGIT PIN */}
               {activeTab === 'create' && (
-                <div className="p-5 sm:p-7 space-y-5">
-                  <div className="flex flex-wrap items-start justify-between gap-2">
-                    <div>
-                      <h2 className="text-xl font-bold text-slate-900">
-                        Add Group Record &amp; Private Chat
-                      </h2>
-                      <p className="text-xs sm:text-sm text-slate-500 mt-1">
-                        Add creator details, list up to 500 people with 10-digit phone numbers, and set a 4-digit PIN.
-                      </p>
-                    </div>
-                    <span className="inline-flex items-center gap-1 rounded-full bg-teal-50 border border-teal-200 px-2.5 py-1 text-xs font-bold text-teal-800">
-                      <Users className="h-3.5 w-3.5" />
-                      {filledPeopleCount} / {MAX_GROUP_PEOPLE}
-                    </span>
-                  </div>
-
-                  <form onSubmit={handleCreateSubmit} className="space-y-5">
-                    {/* Optional Group / Meetup Details */}
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <div>
-                        <label className="block text-xs font-bold text-slate-700 mb-1">
-                          Group / Event Name <span className="font-normal text-slate-400">(optional)</span>
-                        </label>
-                        <input
-                          type="text"
-                          maxLength={80}
-                          value={groupTitle}
-                          onChange={(e) => setGroupTitle(e.target.value)}
-                          placeholder="e.g. Mela Group / Family"
-                          className="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-base sm:text-sm text-slate-900 outline-none focus:bg-white focus:border-teal-500"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-xs font-bold text-slate-700 mb-1">
-                          Meetup Spot Note <span className="font-normal text-slate-400">(optional)</span>
-                        </label>
-                        <div className="relative">
-                          <MapPin className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                          <input
-                            type="text"
-                            maxLength={160}
-                            value={meetingNote}
-                            onChange={(e) => setMeetingNote(e.target.value)}
-                            placeholder="e.g. Near Main Gate"
-                            className="w-full rounded-xl border border-slate-300 bg-slate-50 pl-9 pr-3.5 py-2.5 text-base sm:text-sm text-slate-900 outline-none focus:bg-white focus:border-teal-500"
-                          />
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Per-person PIN Checkbox */}
-                    <label className="flex items-center gap-2.5 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs sm:text-sm font-semibold text-slate-800 cursor-pointer select-none">
-                      <input
-                        type="checkbox"
-                        checked={individualPins}
-                        onChange={(e) => {
-                          setIndividualPins(e.target.checked);
-                          setCreateError(null);
-                        }}
-                        className="h-4 w-4 rounded border-slate-300 text-teal-600 focus:ring-teal-500 cursor-pointer"
-                      />
-                      <span>Set different 4-digit PIN for each person</span>
-                    </label>
-
-                    {/* Creator Block (soft yellow styling + PIN right below Phone) */}
-                    <div className="rounded-2xl border border-amber-200 bg-amber-50/60 p-4 space-y-3">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-amber-900">
-                          <Crown className="h-4 w-4 text-amber-600" />
-                          Creator Details (You)
-                        </span>
-                        <span className="text-[11px] font-medium text-amber-800">
-                          Only creator can delete this chat
-                        </span>
-                      </div>
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <input
-                          type="text"
-                          required
-                          maxLength={60}
-                          value={creatorName}
-                          onChange={(e) => setCreatorName(e.target.value)}
-                          placeholder="Creator full name *"
-                          className="w-full rounded-xl border border-amber-200 bg-white px-3.5 py-3 text-base sm:text-sm text-slate-900 outline-none focus:border-teal-500"
-                        />
-                        <input
-                          type="tel"
-                          inputMode="numeric"
-                          pattern="\d{10}"
-                          maxLength={10}
-                          required
-                          value={creatorPhone}
-                          onChange={(e) => setCreatorPhone(cleanPhoneInput(e.target.value))}
-                          placeholder="Creator phone number *"
-                          className="w-full rounded-xl border border-amber-200 bg-white px-3.5 py-3 text-base sm:text-sm font-mono text-slate-900 outline-none focus:border-teal-500"
-                        />
-                      </div>
-
-                      {!individualPins ? (
-                        <div className="space-y-1.5 pt-1">
-                          <div className="flex items-center justify-between">
-                            <label className="text-xs font-bold uppercase tracking-wider text-amber-900">
-                              Set Private 4-Digit PIN *
-                            </label>
-                            <span
-                              className={`text-[11px] font-mono font-bold ${
-                                /^\d{4}$/.test(createPin) ? 'text-emerald-600' : 'text-amber-700/70'
-                              }`}
-                            >
-                              {createPin.length}/4 digits
-                            </span>
-                          </div>
-                          <div className="relative">
-                            <KeyRound className="h-4 w-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-                            <input
-                              type={createPinVisible ? 'text' : 'password'}
-                              inputMode="numeric"
-                              pattern="\d{4}"
-                              maxLength={4}
-                              required={!individualPins}
-                              value={createPin}
-                              onChange={(e) =>
-                                setCreatePin(e.target.value.replace(/\D/g, '').slice(0, 4))
-                              }
-                              placeholder="Set 4-digit PIN (e.g. 4829) *"
-                              className="w-full rounded-xl border border-amber-200 bg-white pl-10 pr-12 py-3 text-base sm:text-sm font-mono tracking-[0.25em] text-slate-900 outline-none focus:border-teal-500"
-                            />
-                            <button
-                              type="button"
-                              onClick={() => setCreatePinVisible((v) => !v)}
-                              className="absolute right-3 top-1/2 -translate-y-1/2 p-1.5 text-slate-400 hover:text-slate-700 cursor-pointer"
-                              aria-label={createPinVisible ? 'Hide PIN' : 'Show PIN'}
-                            >
-                              {createPinVisible ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                            </button>
-                          </div>
-                          <p className="text-[11px] text-amber-900/75">
-                            Everyone added below can open this private chat from any phone using their number + this PIN.
-                          </p>
-                        </div>
-                      ) : (
-                        <input
-                          type="tel"
-                          inputMode="numeric"
-                          pattern="\d{4}"
-                          maxLength={4}
-                          required
-                          value={creatorPin}
-                          onChange={(e) =>
-                            setCreatorPin(e.target.value.replace(/\D/g, '').slice(0, 4))
-                          }
-                          placeholder="Creator 4-digit PIN *"
-                          className="w-full rounded-xl border border-amber-200 bg-white px-3.5 py-3 text-base sm:text-sm font-mono tracking-[0.2em] text-slate-900 outline-none focus:border-teal-500"
-                        />
-                      )}
-                    </div>
-
-                    {/* Dynamic People List (up to 500 people total) */}
-                    <div className="space-y-2.5">
-                      <div className="flex items-center justify-between gap-2">
-                        <label className="text-xs font-bold uppercase tracking-wider text-slate-700">
-                          People List ({1 + memberRows.length}/{MAX_GROUP_PEOPLE})
-                        </label>
-                        <button
-                          type="button"
-                          disabled={1 + memberRows.length >= MAX_GROUP_PEOPLE}
-                          onClick={() =>
-                            setMemberRows((prev) =>
-                              1 + prev.length >= MAX_GROUP_PEOPLE ? prev : [...prev, makeRow()]
-                            )
-                          }
-                          className="inline-flex items-center gap-1 rounded-lg bg-teal-50 border border-teal-200 px-2.5 py-1.5 text-xs font-bold text-teal-800 hover:bg-teal-100 disabled:opacity-50 transition cursor-pointer"
-                        >
-                          <Plus className="h-3.5 w-3.5" />
-                          Add Person
-                        </button>
-                      </div>
-
-                      <div className="divide-y divide-slate-200 max-h-80 overflow-y-auto thin-scroll rounded-xl border border-slate-200 bg-white">
-                        {memberRows.map((row, idx) => (
-                          <div
-                            key={row.uid}
-                            className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 p-3"
-                          >
-                            <span className="text-[11px] font-mono font-bold text-slate-500 px-1 shrink-0">
-                              #{idx + 2}
-                            </span>
-                            <input
-                              type="text"
-                              maxLength={60}
-                              value={row.name}
-                              onChange={(e) =>
-                                setMemberRows((prev) =>
-                                  prev.map((item) =>
-                                    item.uid === row.uid ? { ...item, name: e.target.value } : item
-                                  )
-                                )
-                              }
-                              placeholder="Person name"
-                              className="flex-1 min-w-0 rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-base sm:text-sm text-slate-900 outline-none focus:border-teal-500"
-                            />
-                            <input
-                              type="tel"
-                              inputMode="numeric"
-                              maxLength={10}
-                              value={row.phone}
-                              onChange={(e) => {
-                                const cleaned = cleanPhoneInput(e.target.value);
-                                setMemberRows((prev) =>
-                                  prev.map((item) =>
-                                    item.uid === row.uid ? { ...item, phone: cleaned } : item
-                                  )
-                                );
-                              }}
-                              placeholder="Phone number"
-                              className="flex-1 min-w-0 rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-base sm:text-sm font-mono text-slate-900 outline-none focus:border-teal-500"
-                            />
-                            {individualPins && (
-                              <input
-                                type="tel"
-                                inputMode="numeric"
-                                maxLength={4}
-                                value={row.pin}
-                                onChange={(e) => {
-                                  const cleanedPin = e.target.value.replace(/\D/g, '').slice(0, 4);
-                                  setMemberRows((prev) =>
-                                    prev.map((item) =>
-                                      item.uid === row.uid ? { ...item, pin: cleanedPin } : item
-                                    )
-                                  );
-                                }}
-                                placeholder="4-digit PIN *"
-                                className="w-full sm:w-28 rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-base sm:text-sm font-mono tracking-[0.15em] text-slate-900 outline-none focus:border-teal-500 shrink-0"
-                              />
-                            )}
-                            <button
-                              type="button"
-                              onClick={() =>
-                                setMemberRows((prev) =>
-                                  prev.length <= 1
-                                    ? [makeRow()]
-                                    : prev.filter((item) => item.uid !== row.uid)
-                                )
-                              }
-                              title="Remove person"
-                              className="inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white p-2.5 text-slate-400 hover:text-rose-600 hover:border-rose-200 transition cursor-pointer shrink-0"
-                            >
-                              <Trash2 className="h-4 w-4" />
-                            </button>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-
-                    {createError && (
-                      <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-semibold text-rose-700 flex items-center gap-2">
-                        <AlertCircle className="h-4 w-4 shrink-0" />
-                        <span>{createError}</span>
-                      </div>
-                    )}
-
-                    <button
-                      type="submit"
-                      disabled={creating}
-                      className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-teal-600 px-5 py-3.5 text-sm font-bold text-white shadow-sm hover:bg-teal-700 active:scale-[0.99] disabled:opacity-60 transition cursor-pointer"
-                    >
-                      <span>{creating ? 'Creating Private Chat...' : 'Create Record & Open Private Chat'}</span>
-                      <ArrowRight className="h-4 w-4" />
-                    </button>
-                  </form>
-                </div>
+                <CreateGroupForm
+                  initialCreatorPhone={prefillCreatePhone}
+                  onCreated={(newSession) => {
+                    setTopNotice(null);
+                    setPrefillCreatePhone('');
+                    setSession(newSession);
+                  }}
+                />
               )}
             </div>
           </div>

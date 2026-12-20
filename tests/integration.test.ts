@@ -678,4 +678,18 @@ describe('Pin2Meet End-to-End Integration (Next.js + MongoDB + Socket.IO)', () =
     const purged = await purgeGroupForever(created.body.group.id);
     assert.equal(purged.ok, true);
   });
+
+  it('serves homepage and clean /create page without extra promo copy', async () => {
+    const homeRes = await fetch(`${baseUrl}/`);
+    assert.equal(homeRes.status, 200);
+
+    const createRes = await fetch(`${baseUrl}/create`);
+    assert.equal(createRes.status, 200);
+    const createHtml = await createRes.text();
+    assert.ok(createHtml.includes('Create Private Group'));
+    assert.ok(createHtml.includes('href="/"'));
+    assert.equal(createHtml.includes('Built for Crowded Events'), false);
+    assert.equal(createHtml.includes('Super Admin Login'), false);
+    assert.equal(createHtml.includes('Socket.IO'), false);
+  });
 });
