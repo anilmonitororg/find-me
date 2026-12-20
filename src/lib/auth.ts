@@ -26,31 +26,31 @@ export interface CreatorRestoreTokenPayload {
 }
 
 /**
- * Normalize a phone number into a canonical digit string for matching.
+ * Normalize a phone number into a canonical 10-digit string for matching.
  * Supports 10-digit numbers, leading 0 (e.g. 09876543210), and +91/91 prefixes.
  */
 export function normalizePhone(input: unknown): string {
   if (typeof input !== 'string' && typeof input !== 'number') return '';
   const raw = String(input).trim();
   const digits = raw.replace(/\D/g, '');
-  if (digits.length < 7 || digits.length > 15) return '';
-
+  let normalized = digits;
   if (digits.length === 11 && digits.startsWith('0')) {
-    return digits.slice(1);
+    normalized = digits.slice(1);
+  } else if (digits.length === 12 && digits.startsWith('91')) {
+    normalized = digits.slice(2);
   }
-  if (digits.length === 12 && digits.startsWith('91')) {
-    return digits.slice(2);
-  }
-  return digits;
+  return /^\d{10}$/.test(normalized) ? normalized : '';
 }
 
 export function formatDisplayPhone(input: unknown): string {
+  const normalized = normalizePhone(input);
+  if (normalized) return normalized;
   return String(input ?? '').trim().replace(/\s+/g, ' ');
 }
 
 export function isValidPin(pin: unknown): boolean {
   if (typeof pin !== 'string' && typeof pin !== 'number') return false;
-  return /^\d{4,6}$/.test(String(pin).trim());
+  return /^\d{4}$/.test(String(pin).trim());
 }
 
 export function cleanText(value: unknown, maxLen = 120): string {

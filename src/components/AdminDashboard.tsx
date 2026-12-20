@@ -1420,20 +1420,20 @@ export default function AdminDashboard() {
                     >
                       <label className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
                         <KeyRound className="h-3.5 w-3.5 text-teal-600" />
-                        Helpdesk PIN Reset (4–6 digits)
+                        Helpdesk PIN Reset (4 digits)
                       </label>
                       <div className="flex gap-2">
                         <input
                           type="text"
                           inputMode="numeric"
-                          pattern="\d{4,6}"
-                          maxLength={6}
+                          pattern="\d{4}"
+                          maxLength={4}
                           required
                           value={resetPinValue}
                           onChange={(e) =>
-                            setResetPinValue(e.target.value.replace(/\D/g, '').slice(0, 6))
+                            setResetPinValue(e.target.value.replace(/\D/g, '').slice(0, 4))
                           }
-                          placeholder="New PIN"
+                          placeholder="New 4-digit PIN"
                           className="flex-1 min-w-0 rounded-xl border border-slate-300 bg-white px-3 py-2 text-base sm:text-xs font-mono outline-none focus:border-teal-500"
                         />
                         <button

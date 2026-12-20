@@ -17,6 +17,7 @@ import {
   ensureSeedSettings,
   getGroupSessionData,
   getSessionSecret,
+  purgeGroupForever,
 } from '../src/lib/models';
 import { connectDB, disconnectDB } from '../src/lib/mongodb';
 import {
@@ -174,7 +175,7 @@ describe('Pin2Meet End-to-End Integration (Next.js + MongoDB + Socket.IO)', () =
     await disconnectDB();
   });
 
-  it('validates PIN length (4-6 numeric digits) and creates a 4-person group', async () => {
+  it('validates 4-digit PIN, 10-digit phone, 500-member limit, and creates a 4-person group', async () => {
     const shortPin = await jsonRequest('/api/groups', {
       method: 'POST',
       body: JSON.stringify({
@@ -186,6 +187,28 @@ describe('Pin2Meet End-to-End Integration (Next.js + MongoDB + Socket.IO)', () =
     });
     assert.equal(shortPin.res.status, 400);
 
+    const longPin = await jsonRequest('/api/groups', {
+      method: 'POST',
+      body: JSON.stringify({
+        creatorName: 'Rahul',
+        creatorPhone: '9876543210',
+        pin: '12345',
+        members: [],
+      }),
+    });
+    assert.equal(longPin.res.status, 400);
+
+    const shortPhone = await jsonRequest('/api/groups', {
+      method: 'POST',
+      body: JSON.stringify({
+        creatorName: 'Rahul',
+        creatorPhone: '9876543',
+        pin: '4589',
+        members: [],
+      }),
+    });
+    assert.equal(shortPhone.res.status, 400);
+
     const alphaPin = await jsonRequest('/api/groups', {
       method: 'POST',
       body: JSON.stringify({
@@ -196,6 +219,50 @@ describe('Pin2Meet End-to-End Integration (Next.js + MongoDB + Socket.IO)', () =
       }),
     });
     assert.equal(alphaPin.res.status, 400);
+
+    // Verify 500-person capacity limit cleanly (creator + 499 members = 500 allowed, 501 rejected)
+    const maxMembers = Array.from({ length: 499 }, (_, idx) => ({
+      name: `Member ${idx + 2}`,
+      phone: `${9100000000 + idx}`,
+    }));
+    const fullGroup = await jsonRequest('/api/groups', {
+      method: 'POST',
+      body: JSON.stringify({
+        title: 'Mega Yatra Group',
+        creatorName: 'Leader',
+        creatorPhone: '9000000000',
+        pin: '7788',
+        members: maxMembers,
+      }),
+    });
+    assert.equal(fullGroup.res.status, 201);
+    assert.equal(fullGroup.body.members.length, 500);
+
+    const addMemberOverLimit = await jsonRequest('/api/groups/members', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${fullGroup.body.token}` },
+      body: JSON.stringify({ name: 'Extra 501', phone: '9300000000' }),
+    });
+    assert.equal(addMemberOverLimit.res.status, 400);
+
+    const purgedFull = await purgeGroupForever(fullGroup.body.group.id);
+    assert.equal(purgedFull.ok, true);
+
+    const overLimit = await jsonRequest('/api/groups', {
+      method: 'POST',
+      body: JSON.stringify({
+        title: 'Over Limit Group',
+        creatorName: 'Leader',
+        creatorPhone: '9000000001',
+        pin: '7789',
+        members: Array.from({ length: 500 }, (_, idx) => ({
+          name: `Extra ${idx + 2}`,
+          phone: `${9200000000 + idx}`,
+        })),
+      }),
+    });
+    assert.equal(overLimit.res.status, 400);
+    assert.equal(overLimit.body.code, 'MAX_MEMBERS_EXCEEDED');
 
     const created = await jsonRequest('/api/groups', {
       method: 'POST',

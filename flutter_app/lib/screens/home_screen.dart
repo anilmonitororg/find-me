@@ -16,11 +16,22 @@ class HomeScreen extends StatefulWidget {
   final void Function(ChatSession session) onSessionReady;
   final String? bannerNotice;
 
+  static const int maxGroupPeople = 500;
+
   @override
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
 class _HomeScreenState extends State<HomeScreen> {
+  static final List<TextInputFormatter> _phoneFormatters = [
+    FilteringTextInputFormatter.digitsOnly,
+    LengthLimitingTextInputFormatter(10),
+  ];
+  static final List<TextInputFormatter> _pinFormatters = [
+    FilteringTextInputFormatter.digitsOnly,
+    LengthLimitingTextInputFormatter(4),
+  ];
+
   int _tabIndex = 0; // 0 = Open Chat, 1 = Create
 
   // Open Chat state
@@ -63,16 +74,23 @@ class _HomeScreenState extends State<HomeScreen> {
     super.dispose();
   }
 
+  Future<void> _openExternalUrl(String url) async {
+    await launchUrl(
+      Uri.parse(url),
+      mode: LaunchMode.externalApplication,
+    );
+  }
+
   Future<void> _handleOpenChat() async {
     if (_opening) return;
     FocusScope.of(context).unfocus();
 
-    final phone = _openPhoneController.text.trim();
-    final pin = _openPinController.text.trim();
+    final phone = _openPhoneController.text.replaceAll(RegExp(r'\D'), '');
+    final pin = _openPinController.text.replaceAll(RegExp(r'\D'), '');
 
-    if (phone.isEmpty) {
+    if (!RegExp(r'^\d{10}$').hasMatch(phone)) {
       setState(() {
-        _openError = 'Please enter your phone number.';
+        _openError = 'Please enter a valid 10-digit phone number.';
         _suggestCreate = false;
         _restoreToken = null;
         _restorableRecord = null;
@@ -80,9 +98,9 @@ class _HomeScreenState extends State<HomeScreen> {
       });
       return;
     }
-    if (!RegExp(r'^\d{4,6}$').hasMatch(pin)) {
+    if (!RegExp(r'^\d{4}$').hasMatch(pin)) {
       setState(() {
-        _openError = 'PIN must be 4 to 6 numeric digits.';
+        _openError = 'Please enter a 4-digit numeric PIN.';
         _suggestCreate = false;
         _restoreToken = null;
         _restorableRecord = null;
@@ -183,15 +201,41 @@ class _HomeScreenState extends State<HomeScreen> {
     FocusScope.of(context).unfocus();
 
     final creatorName = _creatorNameController.text.trim();
-    final creatorPhone = _creatorPhoneController.text.trim();
-    final pin = _createPinController.text.trim();
+    final creatorPhone = _creatorPhoneController.text.replaceAll(RegExp(r'\D'), '');
+    final pin = _createPinController.text.replaceAll(RegExp(r'\D'), '');
 
-    if (creatorName.isEmpty || creatorPhone.isEmpty) {
-      setState(() => _createError = 'Please enter your name and phone number.');
+    if (creatorName.isEmpty) {
+      setState(() => _createError = 'Please enter the creator name.');
       return;
     }
-    if (!RegExp(r'^\d{4,6}$').hasMatch(pin)) {
-      setState(() => _createError = 'Set a numeric PIN between 4 and 6 digits.');
+    if (!RegExp(r'^\d{10}$').hasMatch(creatorPhone)) {
+      setState(() => _createError = 'Please enter a valid 10-digit creator phone number.');
+      return;
+    }
+
+    final drafts = <MemberDraftInput>[];
+    for (var i = 0; i < _memberRows.length; i++) {
+      final name = _memberRows[i].name.text.trim();
+      final rawPhone = _memberRows[i].phone.text.trim();
+      final phone = rawPhone.replaceAll(RegExp(r'\D'), '');
+      if (name.isEmpty && rawPhone.isEmpty) continue;
+      if (name.isEmpty) {
+        setState(() => _createError = 'Please enter a name for Person #${i + 2}.');
+        return;
+      }
+      if (!RegExp(r'^\d{10}$').hasMatch(phone)) {
+        setState(() => _createError = 'Please enter a valid 10-digit phone number for $name.');
+        return;
+      }
+      drafts.add(MemberDraftInput(name: name, phone: phone));
+    }
+
+    if (1 + drafts.length > HomeScreen.maxGroupPeople) {
+      setState(() => _createError = 'A group can include up to 500 people maximum.');
+      return;
+    }
+    if (!RegExp(r'^\d{4}$').hasMatch(pin)) {
+      setState(() => _createError = 'Please set a 4-digit numeric PIN.');
       return;
     }
 
@@ -201,13 +245,6 @@ class _HomeScreenState extends State<HomeScreen> {
     });
 
     try {
-      final drafts = _memberRows
-          .map((r) => MemberDraftInput(
-                name: r.name.text,
-                phone: r.phone.text,
-              ))
-          .toList();
-
       final session = await widget.api.createGroup(
         title: _titleController.text.trim(),
         creatorName: creatorName,
@@ -231,12 +268,25 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
+  void _addPersonRow() {
+    if (1 + _memberRows.length >= HomeScreen.maxGroupPeople) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Maximum 500 people can be added per group.')),
+      );
+      return;
+    }
+    setState(() {
+      _memberRows.add(_MemberRowControllers());
+    });
+  }
+
   void _switchToCreateFromSuggestion() {
     setState(() {
       _tabIndex = 1;
-      if (_openPhoneController.text.trim().isNotEmpty &&
-          _creatorPhoneController.text.trim().isEmpty) {
-        _creatorPhoneController.text = _openPhoneController.text.trim();
+      final openDigits = _openPhoneController.text.replaceAll(RegExp(r'\D'), '');
+      if (openDigits.isNotEmpty && _creatorPhoneController.text.trim().isEmpty) {
+        _creatorPhoneController.text =
+            openDigits.length > 10 ? openDigits.substring(openDigits.length - 10) : openDigits;
       }
       _openError = null;
       _suggestCreate = false;
@@ -286,7 +336,7 @@ class _HomeScreenState extends State<HomeScreen> {
                             style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
                           ),
                           Text(
-                            'No login required — enter phone + PIN anytime',
+                            'No login required — enter 10-digit phone + 4-digit PIN',
                             style: TextStyle(fontSize: 12, color: Color(0xFF64748B)),
                           ),
                         ],
@@ -298,13 +348,13 @@ class _HomeScreenState extends State<HomeScreen> {
                 _infoTile(
                   icon: Icons.group_add_outlined,
                   title: 'Make a Squad in Seconds',
-                  subtitle: 'Save trip, mela, or event contacts with a 4–6 digit PIN.',
+                  subtitle: 'Save up to 500 trip, mela, or event contacts with a 4-digit PIN.',
                 ),
                 const SizedBox(height: 10),
                 _infoTile(
                   icon: Icons.phone_forwarded_outlined,
                   title: 'Join From Any Phone',
-                  subtitle: 'Enter any saved phone number + PIN to call or chat live.',
+                  subtitle: 'Enter any saved 10-digit phone number + 4-digit PIN to call or chat.',
                 ),
                 const SizedBox(height: 10),
                 _infoTile(
@@ -312,11 +362,26 @@ class _HomeScreenState extends State<HomeScreen> {
                   title: '30-Day Creator Restore',
                   subtitle: 'Creators can restore deleted chats for 30 days using their PIN.',
                 ),
-                const SizedBox(height: 10),
+                const SizedBox(height: 12),
                 Wrap(
                   spacing: 8,
                   runSpacing: 8,
                   children: [
+                    ActionChip(
+                      avatar: const Icon(
+                        Icons.language_rounded,
+                        size: 16,
+                        color: Color(0xFF0F766E),
+                      ),
+                      label: const Text(
+                        'Website',
+                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                      ),
+                      visualDensity: VisualDensity.compact,
+                      backgroundColor: const Color(0xFFF0FDFA),
+                      side: const BorderSide(color: Color(0xFF99F6E4)),
+                      onPressed: () => _openExternalUrl(FindMeApiService.productionBaseUrl),
+                    ),
                     ActionChip(
                       avatar: const Icon(
                         Icons.privacy_tip_outlined,
@@ -330,10 +395,8 @@ class _HomeScreenState extends State<HomeScreen> {
                       visualDensity: VisualDensity.compact,
                       backgroundColor: const Color(0xFFF0FDFA),
                       side: const BorderSide(color: Color(0xFF99F6E4)),
-                      onPressed: () => launchUrl(
-                        Uri.parse('${FindMeApiService.productionBaseUrl}/privacy'),
-                        mode: LaunchMode.externalApplication,
-                      ),
+                      onPressed: () =>
+                          _openExternalUrl('${FindMeApiService.productionBaseUrl}/privacy'),
                     ),
                     ActionChip(
                       avatar: const Icon(
@@ -421,26 +484,34 @@ class _HomeScreenState extends State<HomeScreen> {
     String? hint,
     IconData? icon,
     Widget? suffix,
+    Color fillColor = const Color(0xFFF8FAFC),
   }) {
     return InputDecoration(
       labelText: label,
       hintText: hint,
       counterText: '',
+      isDense: false,
       filled: true,
-      fillColor: const Color(0xFFF8FAFC),
+      fillColor: fillColor,
+      floatingLabelBehavior: FloatingLabelBehavior.auto,
+      floatingLabelAlignment: FloatingLabelAlignment.start,
       prefixIcon: icon != null ? Icon(icon, size: 20) : null,
+      prefixIconConstraints: const BoxConstraints(minWidth: 44, minHeight: 44),
       suffixIcon: suffix,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
+        gapPadding: 6,
         borderSide: const BorderSide(color: Color(0xFFCBD5E1)),
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
+        gapPadding: 6,
         borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
+        gapPadding: 6,
         borderSide: const BorderSide(color: Color(0xFF0D9488), width: 1.6),
       ),
     );
@@ -449,13 +520,13 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
-      onTap: () => FocusScope.of(context).unfocus(),
+      onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
       child: Scaffold(
         backgroundColor: const Color(0xFFF1F5F9),
         appBar: AppBar(
           backgroundColor: Colors.white,
           surfaceTintColor: Colors.white,
-          elevation: 0.5,
+          elevation: 0,
           title: Row(
             children: [
               ClipRRect(
@@ -502,110 +573,182 @@ class _HomeScreenState extends State<HomeScreen> {
           ],
         ),
         body: SafeArea(
-          child: Center(
-            child: SingleChildScrollView(
-              physics: const BouncingScrollPhysics(),
-              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-              padding: const EdgeInsets.all(16),
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 480),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    if (widget.bannerNotice != null) ...[
-                      Container(
-                        padding: const EdgeInsets.all(12),
-                        margin: const EdgeInsets.only(bottom: 12),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFFEF3C7),
-                          borderRadius: BorderRadius.circular(14),
-                          border: Border.all(color: const Color(0xFFFCD34D)),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // Pinned full-width top switcher: identical width, height, and top offset on both tabs
+              Container(
+                key: const Key('top_tab_switcher_bar'),
+                width: double.infinity,
+                padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
+                decoration: const BoxDecoration(
+                  color: Colors.white,
+                  border: Border(
+                    top: BorderSide(color: Color(0xFFF1F5F9)),
+                    bottom: BorderSide(color: Color(0xFFE2E8F0)),
+                  ),
+                ),
+                child: Container(
+                  height: 46,
+                  padding: const EdgeInsets.all(4),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF1F5F9),
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: _SegmentButton(
+                          label: 'Open Chat',
+                          icon: Icons.lock_open_rounded,
+                          selected: _tabIndex == 0,
+                          onTap: () => setState(() {
+                            _tabIndex = 0;
+                            _createError = null;
+                          }),
                         ),
-                        child: Text(
-                          widget.bannerNotice!,
-                          style: const TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w600,
-                            color: Color(0xFF92400E),
-                          ),
+                      ),
+                      const SizedBox(width: 4),
+                      Expanded(
+                        child: _SegmentButton(
+                          label: 'Create',
+                          icon: Icons.group_add_rounded,
+                          selected: _tabIndex == 1,
+                          onTap: () => setState(() {
+                            _tabIndex = 1;
+                            _openError = null;
+                          }),
                         ),
                       ),
                     ],
-                    Container(
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(24),
-                        border: Border.all(color: const Color(0xFFE2E8F0)),
-                        boxShadow: const [
-                          BoxShadow(
-                            color: Color(0x0D0F172A),
-                            blurRadius: 20,
-                            offset: Offset(0, 8),
-                          ),
-                        ],
-                      ),
-                      padding: const EdgeInsets.all(18),
+                  ),
+                ),
+              ),
+              Expanded(
+                child: Align(
+                  alignment: Alignment.topCenter,
+                  child: SingleChildScrollView(
+                    physics: const BouncingScrollPhysics(),
+                    keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+                    padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
+                    child: SizedBox(
+                      width: double.infinity,
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          Container(
-                            padding: const EdgeInsets.all(4),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFF1F5F9),
-                              borderRadius: BorderRadius.circular(16),
-                            ),
-                            child: Row(
-                              children: [
-                                Expanded(
-                                  child: _SegmentButton(
-                                    label: 'Open Chat',
-                                    icon: Icons.lock_open_rounded,
-                                    selected: _tabIndex == 0,
-                                    onTap: () => setState(() {
-                                      _tabIndex = 0;
-                                      _createError = null;
-                                    }),
-                                  ),
+                          if (widget.bannerNotice != null) ...[
+                            Container(
+                              padding: const EdgeInsets.all(12),
+                              margin: const EdgeInsets.only(bottom: 12),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFFEF3C7),
+                                borderRadius: BorderRadius.circular(14),
+                                border: Border.all(color: const Color(0xFFFCD34D)),
+                              ),
+                              child: Text(
+                                widget.bannerNotice!,
+                                style: const TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w600,
+                                  color: Color(0xFF92400E),
                                 ),
-                                const SizedBox(width: 4),
-                                Expanded(
-                                  child: _SegmentButton(
-                                    label: 'Create',
-                                    icon: Icons.group_add_rounded,
-                                    selected: _tabIndex == 1,
-                                    onTap: () => setState(() {
-                                      _tabIndex = 1;
-                                      _openError = null;
-                                    }),
-                                  ),
+                              ),
+                            ),
+                          ],
+                          Container(
+                            width: double.infinity,
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(20),
+                              border: Border.all(color: const Color(0xFFE2E8F0)),
+                              boxShadow: const [
+                                BoxShadow(
+                                  color: Color(0x0D0F172A),
+                                  blurRadius: 16,
+                                  offset: Offset(0, 6),
                                 ),
                               ],
                             ),
+                            padding: const EdgeInsets.all(18),
+                            child: _tabIndex == 0 ? _buildOpenTab() : _buildCreateTab(),
                           ),
-                          const SizedBox(height: 18),
-                          AnimatedSwitcher(
-                            duration: const Duration(milliseconds: 200),
-                            switchInCurve: Curves.easeOut,
-                            switchOutCurve: Curves.easeIn,
-                            child: _tabIndex == 0
-                                ? KeyedSubtree(
-                                    key: const ValueKey('open_tab'),
-                                    child: _buildOpenTab(),
-                                  )
-                                : KeyedSubtree(
-                                    key: const ValueKey('create_tab'),
-                                    child: _buildCreateTab(),
-                                  ),
-                          ),
+                          const SizedBox(height: 14),
+                          _buildFooterLinksCard(),
                         ],
                       ),
                     ),
-                  ],
+                  ),
                 ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildFooterLinksCard() {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFFE2E8F0)),
+      ),
+      child: Wrap(
+        alignment: WrapAlignment.center,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: 12,
+        runSpacing: 6,
+        children: [
+          InkWell(
+            key: const Key('home_website_link'),
+            borderRadius: BorderRadius.circular(8),
+            onTap: () => _openExternalUrl(FindMeApiService.productionBaseUrl),
+            child: const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.language_rounded, size: 15, color: Color(0xFF0F766E)),
+                  SizedBox(width: 5),
+                  Text(
+                    'pin2meet.xpertbite.in',
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFF0F766E),
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
-        ),
+          const Text('•', style: TextStyle(color: Color(0xFFCBD5E1))),
+          InkWell(
+            key: const Key('home_privacy_link'),
+            borderRadius: BorderRadius.circular(8),
+            onTap: () => _openExternalUrl('${FindMeApiService.productionBaseUrl}/privacy'),
+            child: const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.privacy_tip_outlined, size: 15, color: Color(0xFF475569)),
+                  SizedBox(width: 5),
+                  Text(
+                    'Privacy Policy',
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w600,
+                      color: Color(0xFF334155),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -620,22 +763,25 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
         const SizedBox(height: 4),
         const Text(
-          'Enter any registered phone number and your 4–6 digit PIN.',
+          'Enter your 10-digit phone number and 4-digit PIN.',
           style: TextStyle(fontSize: 13, color: Color(0xFF64748B)),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 18),
         TextField(
           key: const Key('open_phone_field'),
           controller: _openPhoneController,
-          keyboardType: TextInputType.phone,
+          keyboardType: TextInputType.number,
           textInputAction: TextInputAction.next,
+          maxLength: 10,
+          inputFormatters: _phoneFormatters,
+          scrollPadding: const EdgeInsets.only(bottom: 110),
           decoration: _fieldDecoration(
-            label: 'Phone Number',
+            label: 'Phone Number (10 Digits)',
             hint: 'e.g. 9876543210',
             icon: Icons.phone_outlined,
           ),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 14),
         TextField(
           key: const Key('open_pin_field'),
           controller: _openPinController,
@@ -643,10 +789,12 @@ class _HomeScreenState extends State<HomeScreen> {
           textInputAction: TextInputAction.done,
           onSubmitted: (_) => _handleOpenChat(),
           obscureText: !_openPinVisible,
-          maxLength: 6,
-          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+          maxLength: 4,
+          inputFormatters: _pinFormatters,
+          scrollPadding: const EdgeInsets.only(bottom: 110),
           decoration: _fieldDecoration(
-            label: 'PIN (4–6 Digits)',
+            label: '4-Digit PIN',
+            hint: 'e.g. 4829',
             icon: Icons.pin_outlined,
             suffix: IconButton(
               onPressed: () => setState(() => _openPinVisible = !_openPinVisible),
@@ -655,7 +803,7 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ),
         if (_restorableRecord != null) ...[
-          const SizedBox(height: 12),
+          const SizedBox(height: 14),
           Container(
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
@@ -693,7 +841,7 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ],
         if (_deletedMemberNotice != null) ...[
-          const SizedBox(height: 12),
+          const SizedBox(height: 14),
           Container(
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
@@ -752,7 +900,7 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ],
         if (_openError != null) ...[
-          const SizedBox(height: 12),
+          const SizedBox(height: 14),
           Container(
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
@@ -783,7 +931,7 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ),
         ],
-        const SizedBox(height: 16),
+        const SizedBox(height: 18),
         FilledButton(
           key: const Key('open_submit_btn'),
           onPressed: _opening ? null : _handleOpenChat,
@@ -806,7 +954,75 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  Widget _buildMemberRowCard(int index) {
+    final row = _memberRows[index];
+    return Padding(
+      key: ObjectKey(row),
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(12, 14, 8, 12),
+        decoration: BoxDecoration(
+          color: const Color(0xFFF8FAFC),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: const Color(0xFFE2E8F0)),
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                children: [
+                  TextField(
+                    controller: row.name,
+                    textInputAction: TextInputAction.next,
+                    scrollPadding: const EdgeInsets.only(bottom: 110),
+                    decoration: _fieldDecoration(
+                      label: 'Person #${index + 2} Name',
+                      hint: 'Full name',
+                      fillColor: Colors.white,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  TextField(
+                    controller: row.phone,
+                    keyboardType: TextInputType.number,
+                    textInputAction: TextInputAction.next,
+                    maxLength: 10,
+                    inputFormatters: _phoneFormatters,
+                    scrollPadding: const EdgeInsets.only(bottom: 110),
+                    decoration: _fieldDecoration(
+                      label: 'Person #${index + 2} Phone (10 Digits)',
+                      hint: '10-digit phone number',
+                      fillColor: Colors.white,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            IconButton(
+              tooltip: 'Remove',
+              onPressed: () {
+                setState(() {
+                  if (_memberRows.length <= 1) {
+                    row.name.clear();
+                    row.phone.clear();
+                  } else {
+                    final removed = _memberRows.removeAt(index);
+                    removed.dispose();
+                  }
+                });
+              },
+              icon: const Icon(Icons.delete_outline, color: Color(0xFF94A3B8)),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _buildCreateTab() {
+    final totalCapacityUsed = 1 + _memberRows.length;
+    final canAddMore = totalCapacityUsed < HomeScreen.maxGroupPeople;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -816,22 +1032,24 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
         const SizedBox(height: 4),
         const Text(
-          'Make a team for trips, melas, or functions with a 4–6 digit PIN.',
+          'Add up to 500 people for trips, melas, or functions with a 4-digit PIN.',
           style: TextStyle(fontSize: 13, color: Color(0xFF64748B)),
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: 16),
         TextField(
           key: const Key('create_title_field'),
           controller: _titleController,
+          textInputAction: TextInputAction.next,
+          scrollPadding: const EdgeInsets.only(bottom: 110),
           decoration: _fieldDecoration(
-            label: 'Group / Trip / Event Name (optional)',
-            hint: 'e.g. Goa Trip or Mela Squad',
+            label: 'Group / Event Name',
+            hint: 'Optional (e.g. Goa Trip or Mela)',
             icon: Icons.groups_outlined,
           ),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 14),
         Container(
-          padding: const EdgeInsets.all(12),
+          padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
           decoration: BoxDecoration(
             color: const Color(0xFFFFFBEB),
             borderRadius: BorderRadius.circular(14),
@@ -848,27 +1066,31 @@ class _HomeScreenState extends State<HomeScreen> {
                   color: Color(0xFF92400E),
                 ),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 12),
               TextField(
                 key: const Key('creator_name_field'),
                 controller: _creatorNameController,
-                decoration: const InputDecoration(
-                  labelText: 'Creator Name *',
-                  filled: true,
+                textInputAction: TextInputAction.next,
+                scrollPadding: const EdgeInsets.only(bottom: 110),
+                decoration: _fieldDecoration(
+                  label: 'Creator Name *',
+                  hint: 'Your full name',
                   fillColor: Colors.white,
-                  border: OutlineInputBorder(),
                 ),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 10),
               TextField(
                 key: const Key('creator_phone_field'),
                 controller: _creatorPhoneController,
-                keyboardType: TextInputType.phone,
-                decoration: const InputDecoration(
-                  labelText: 'Creator Phone *',
-                  filled: true,
+                keyboardType: TextInputType.number,
+                textInputAction: TextInputAction.next,
+                maxLength: 10,
+                inputFormatters: _phoneFormatters,
+                scrollPadding: const EdgeInsets.only(bottom: 110),
+                decoration: _fieldDecoration(
+                  label: 'Creator Phone (10 Digits) *',
+                  hint: '10-digit mobile number',
                   fillColor: Colors.white,
-                  border: OutlineInputBorder(),
                 ),
               ),
             ],
@@ -878,91 +1100,48 @@ class _HomeScreenState extends State<HomeScreen> {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            const Text(
-              'People List',
-              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800),
+            Text(
+              'People List ($totalCapacityUsed/${HomeScreen.maxGroupPeople})',
+              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800),
             ),
             TextButton.icon(
-              onPressed: () {
-                setState(() => _memberRows.add(_MemberRowControllers()));
-              },
+              key: const Key('add_person_btn'),
+              onPressed: canAddMore ? _addPersonRow : null,
               icon: const Icon(Icons.add, size: 18),
               label: const Text('Add Person'),
             ),
           ],
         ),
-        const SizedBox(height: 4),
-        ...List.generate(_memberRows.length, (index) {
-          final row = _memberRows[index];
-          return Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: Container(
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(
-                color: const Color(0xFFF8FAFC),
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: const Color(0xFFE2E8F0)),
-              ),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      children: [
-                        TextField(
-                          controller: row.name,
-                          decoration: InputDecoration(
-                            labelText: 'Person #${index + 2} Name',
-                            isDense: true,
-                            filled: true,
-                            fillColor: Colors.white,
-                            border: const OutlineInputBorder(),
-                          ),
-                        ),
-                        const SizedBox(height: 6),
-                        TextField(
-                          controller: row.phone,
-                          keyboardType: TextInputType.phone,
-                          decoration: InputDecoration(
-                            labelText: 'Person #${index + 2} Phone',
-                            isDense: true,
-                            filled: true,
-                            fillColor: Colors.white,
-                            border: const OutlineInputBorder(),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  IconButton(
-                    tooltip: 'Remove',
-                    onPressed: () {
-                      setState(() {
-                        if (_memberRows.length <= 1) {
-                          row.name.clear();
-                          row.phone.clear();
-                        } else {
-                          final removed = _memberRows.removeAt(index);
-                          removed.dispose();
-                        }
-                      });
-                    },
-                    icon: const Icon(Icons.delete_outline, color: Color(0xFF94A3B8)),
-                  ),
-                ],
+        const SizedBox(height: 6),
+        if (_memberRows.length <= 8)
+          Column(
+            children: List.generate(_memberRows.length, _buildMemberRowCard),
+          )
+        else
+          SizedBox(
+            height: 360,
+            child: Scrollbar(
+              thumbVisibility: true,
+              child: ListView.builder(
+                physics: const BouncingScrollPhysics(),
+                itemCount: _memberRows.length,
+                itemBuilder: (ctx, index) => _buildMemberRowCard(index),
               ),
             ),
-          );
-        }),
-        const SizedBox(height: 8),
+          ),
+        const SizedBox(height: 10),
         TextField(
           key: const Key('create_pin_field'),
           controller: _createPinController,
           keyboardType: TextInputType.number,
+          textInputAction: TextInputAction.done,
           obscureText: !_createPinVisible,
-          maxLength: 6,
-          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+          maxLength: 4,
+          inputFormatters: _pinFormatters,
+          scrollPadding: const EdgeInsets.only(bottom: 110),
           decoration: _fieldDecoration(
-            label: 'Set PIN (4–6 Digits) *',
+            label: 'Set 4-Digit PIN *',
+            hint: 'e.g. 4829',
             icon: Icons.lock_outline,
             suffix: IconButton(
               onPressed: () => setState(() => _createPinVisible = !_createPinVisible),
@@ -971,7 +1150,7 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ),
         if (_createError != null) ...[
-          const SizedBox(height: 10),
+          const SizedBox(height: 12),
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
@@ -989,7 +1168,7 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ),
         ],
-        const SizedBox(height: 14),
+        const SizedBox(height: 16),
         FilledButton(
           key: const Key('create_submit_btn'),
           onPressed: _creating ? null : _handleCreateChat,
@@ -1030,14 +1209,14 @@ class _SegmentButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return Material(
       color: selected ? Colors.white : Colors.transparent,
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(11),
       elevation: selected ? 1 : 0,
       shadowColor: const Color(0x140F172A),
       child: InkWell(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(11),
         onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 10),
+        child: SizedBox(
+          height: 38,
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [

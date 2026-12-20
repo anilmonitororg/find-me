@@ -5,7 +5,7 @@ import BrandLogo from '@/components/BrandLogo';
 export const metadata: Metadata = {
   title: 'Privacy Policy',
   description:
-    'Read the comprehensive Privacy Policy for Pin2Meet (pin2meet.xpertbite.in), including how group contact numbers, 4–6 digit PINs, real-time messages, 30-day creator restore, and data deletion are handled.',
+    'Read the comprehensive Privacy Policy for Pin2Meet (pin2meet.xpertbite.in), including how group contact numbers, 4-digit PINs, real-time messages, 30-day creator restore, and data deletion are handled.',
   alternates: {
     canonical: '/privacy',
   },
@@ -100,8 +100,8 @@ export default function PrivacyPolicyPage() {
                 optional group title or meetup spot note.
               </li>
               <li>
-                <strong>4 to 6 Digit Group PIN (Cryptographically Hashed):</strong> Each group is
-                protected by a 4–6 digit numeric PIN chosen by the creator. We{' '}
+                <strong>4-Digit Group PIN (Cryptographically Hashed):</strong> Each group is
+                protected by a 4-digit numeric PIN chosen by the creator. We{' '}
                 <strong>never store your raw PIN in plaintext</strong>; the PIN is hashed using
                 salted <code>scrypt</code> cryptography before being stored in our database.
               </li>
@@ -162,7 +162,7 @@ export default function PrivacyPolicyPage() {
             <ul className="list-disc pl-5 space-y-2">
               <li>
                 Verify group membership when a user enters a matching{' '}
-                <strong>Phone Number + 4–6 digit PIN</strong> and automatically open that private
+                <strong>Phone Number + 4-digit PIN</strong> and automatically open that private
                 group chat.
               </li>
               <li>
@@ -229,7 +229,7 @@ export default function PrivacyPolicyPage() {
             <ul className="list-disc pl-5 space-y-2">
               <li>HTTPS/TLS encryption for all web, mobile API, and real-time connections.</li>
               <li>
-                Per-group salted <code>scrypt</code> cryptographic hashing for every 4–6 digit PIN
+                Per-group salted <code>scrypt</code> cryptographic hashing for every 4-digit PIN
                 and admin password, verified with timing-safe comparisons.
               </li>
               <li>
@@ -237,7 +237,7 @@ export default function PrivacyPolicyPage() {
                 restore endpoints.
               </li>
               <li>
-                Please note that any system accessible via a 4–6 digit PIN relies on keeping your
+                Please note that any system accessible via a 4-digit PIN relies on keeping your
                 PIN private within your trusted group. Do not share sensitive financial details,
                 government IDs, or private passwords inside temporary group chats.
               </li>

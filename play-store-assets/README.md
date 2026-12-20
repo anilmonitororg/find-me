@@ -25,7 +25,7 @@ All official release assets for **Pin2Meet** (`https://pin2meet.xpertbite.in`):
 ### Full Description
 Pin2Meet makes reconnecting with your friends, family, or team effortless—without creating an account.
 
-Whether you are going on a trip, visiting a crowded mela (like Kumbh Mela), organizing a wedding or function, or entering a temple/exam venue where phones aren't allowed, save everyone's name and phone number with a simple 4–6 digit numeric PIN.
+Whether you are going on a trip, visiting a crowded mela (like Kumbh Mela), organizing a wedding or function, or entering a temple/exam venue where phones aren't allowed, save up to 500 names and 10-digit phone numbers with a simple 4-digit numeric PIN.
 
 Later, anyone in your group can open Pin2Meet from any phone, enter their registered phone number + PIN, and immediately:
 • Open the private group chat automatically

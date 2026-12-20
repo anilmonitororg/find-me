@@ -14,6 +14,7 @@ import { getOnlineMemberIdsForGroup, getSocketIO } from './presence';
 
 const SERVERLESS_ONLINE_WINDOW_MS = 25_000;
 export const CREATOR_RESTORE_WINDOW_MS = 30 * 24 * 60 * 60 * 1000;
+export const MAX_GROUP_MEMBERS = 500;
 
 // ==================== TYPES ====================
 
@@ -420,7 +421,7 @@ export async function createGroupRecord(input: {
       ok: false as const,
       statusCode: 400,
       code: 'VALIDATION_ERROR',
-      message: 'Please enter a valid phone number (7–15 digits) for the creator.',
+      message: 'Please enter a valid 10-digit phone number for the creator.',
     };
   }
   if (!isValidPin(input.pin)) {
@@ -428,7 +429,7 @@ export async function createGroupRecord(input: {
       ok: false as const,
       statusCode: 400,
       code: 'VALIDATION_ERROR',
-      message: 'PIN must be strictly numeric and 4 to 6 digits long.',
+      message: 'PIN must be 4 numeric digits.',
     };
   }
 
@@ -467,7 +468,7 @@ export async function createGroupRecord(input: {
         ok: false as const,
         statusCode: 400,
         code: 'VALIDATION_ERROR',
-        message: `Please enter a valid phone number (7–15 digits) for ${mName}.`,
+        message: `Please enter a valid 10-digit phone number for ${mName}.`,
       };
     }
     if (seenPhones.has(mPhoneNorm)) {
@@ -476,6 +477,14 @@ export async function createGroupRecord(input: {
         statusCode: 400,
         code: 'DUPLICATE_PHONE',
         message: `Phone number ${mPhoneRaw} is listed more than once in this group.`,
+      };
+    }
+    if (memberInputs.length >= MAX_GROUP_MEMBERS) {
+      return {
+        ok: false as const,
+        statusCode: 400,
+        code: 'MAX_MEMBERS_EXCEEDED',
+        message: `A group can include up to ${MAX_GROUP_MEMBERS} people maximum.`,
       };
     }
     seenPhones.add(mPhoneNorm);
@@ -511,7 +520,7 @@ export async function createGroupRecord(input: {
           ok: false as const,
           statusCode: 409,
           code: 'PIN_COLLISION',
-          message: `${m.phoneDisplay} is already in an active chat using this same PIN. Please choose a different 4–6 digit PIN.`,
+          message: `${m.phoneDisplay} is already in an active chat using this same PIN. Please choose a different 4-digit PIN.`,
         };
       }
     }
@@ -587,7 +596,7 @@ export async function authenticateMemberLogin(input: { phone?: string; pin?: str
       statusCode: 400,
       code: 'INVALID_PHONE' as const,
       suggestCreate: false,
-      message: 'Please enter a valid phone number (7–15 digits).',
+      message: 'Please enter a valid 10-digit phone number.',
     };
   }
   if (!isValidPin(input.pin)) {
@@ -596,7 +605,7 @@ export async function authenticateMemberLogin(input: { phone?: string; pin?: str
       statusCode: 400,
       code: 'INVALID_PIN_FORMAT' as const,
       suggestCreate: false,
-      message: 'PIN must be 4 to 6 numeric digits.',
+      message: 'PIN must be 4 numeric digits.',
     };
   }
 
@@ -727,7 +736,7 @@ export async function authenticateMemberLogin(input: { phone?: string; pin?: str
       statusCode: 401,
       code: 'INVALID_PIN' as const,
       suggestCreate: false,
-      message: 'Incorrect PIN. Please check the 4–6 digit PIN with your group creator and try again.',
+      message: 'Incorrect PIN. Please check the 4-digit PIN with your group creator and try again.',
     };
   }
 
@@ -933,7 +942,16 @@ export async function addMemberToGroup(input: {
     return { ok: false as const, statusCode: 400, message: 'Name is required.' };
   }
   if (!phoneNorm) {
-    return { ok: false as const, statusCode: 400, message: 'Valid phone number (7–15 digits) is required.' };
+    return { ok: false as const, statusCode: 400, message: 'Valid 10-digit phone number is required.' };
+  }
+
+  const currentCount = await MemberModel.countDocuments({ groupId: group._id });
+  if (currentCount >= MAX_GROUP_MEMBERS) {
+    return {
+      ok: false as const,
+      statusCode: 400,
+      message: `This group already has the maximum ${MAX_GROUP_MEMBERS} people.`,
+    };
   }
 
   const exists = await MemberModel.exists({ groupId: group._id, phoneNorm });
@@ -1230,7 +1248,7 @@ export async function emptyBinForever() {
 export async function resetGroupPinByAdmin(groupId: string, newPin?: string) {
   await connectDB();
   if (!isValidPin(newPin)) {
-    return { ok: false as const, statusCode: 400, message: 'PIN must be 4 to 6 numeric digits.' };
+    return { ok: false as const, statusCode: 400, message: 'PIN must be 4 numeric digits.' };
   }
   if (!Types.ObjectId.isValid(groupId)) {
     return { ok: false as const, statusCode: 404, message: 'Active group not found.' };

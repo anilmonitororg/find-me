@@ -24,7 +24,7 @@ export const metadata: Metadata = {
     template: '%s | Pin2Meet',
   },
   description:
-    'Pin2Meet (PIN2meet, Pin 2 Meet, Pin Two Meet, Pin 2 Met) is a no-login crowd group finder, Kumbh Mela family reconnect, yatra group tracker, wedding & function team app, and no phone zone group chat. Save phone numbers with a 4–6 digit PIN to call or chat from any phone.',
+    'Pin2Meet (PIN2meet, Pin 2 Meet, Pin Two Meet, Pin 2 Met) is a no-login crowd group finder, Kumbh Mela family reconnect, yatra group tracker, wedding & function team app, and no phone zone group chat. Save up to 500 10-digit phone numbers with a 4-digit PIN to call or chat from any phone.',
   keywords: [
     // Brand spellings, spacing & common typos
     'Pin2Meet',
@@ -99,12 +99,12 @@ export const metadata: Metadata = {
     title:
       'Pin2Meet (Pin 2 Meet) — Crowd Group Finder, Mela Family Reconnect & Temporary PIN Chat',
     description:
-      'Make a team for trips, Kumbh Mela, yatras, weddings, or phone-free zones with zero signup. Enter any registered phone number + 4–6 digit PIN from any device to call and chat live.',
+      'Make a team for trips, Kumbh Mela, yatras, weddings, or phone-free zones with zero signup. Enter any registered 10-digit phone number + 4-digit PIN from any device to call and chat live.',
     images: [{ url: '/icon-512.png', width: 512, height: 512, alt: 'Pin2Meet logo' }],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Pin2Meet (Pin Two Meet) — No-Signup 4–6 Digit PIN Group Chat',
+    title: 'Pin2Meet (Pin Two Meet) — No-Signup 4-Digit PIN Group Chat',
     description:
       'Crowd group finder, yatra group tracker & lost phone reconnect. Add numbers + PIN and open chat from any phone.',
     images: ['/icon-512.png'],
@@ -176,7 +176,7 @@ const jsonLd = {
       },
       featureList: [
         'No login or signup temporary group chat',
-        '4 to 6 digit numeric PIN protection',
+        '4-digit numeric PIN protection (up to 500 people per group)',
         'Crowd group finder & Kumbh Mela family reconnect',
         'Yatra, trip, wedding & function team contact list with one-tap calling',
         'No phone zone & lost phone reconnect from any borrowed device',
@@ -193,7 +193,7 @@ const jsonLd = {
           name: 'How does Pin2Meet (Pin 2 Meet / Pin Two Meet) work as a crowd group finder or Kumbh Mela family reconnect tool?',
           acceptedAnswer: {
             '@type': 'Answer',
-            text: 'Create a group record with your name, phone number, and your family or team numbers along with a 4–6 digit PIN. In a crowded mela, festival, or yatra, anyone in the group can open Pin2Meet on any phone, enter their phone number and PIN, see all saved contacts, call in one tap, and chat live.',
+            text: 'Create a group record with your name, 10-digit phone number, and up to 500 family or team numbers along with a 4-digit PIN. In a crowded mela, festival, or yatra, anyone in the group can open Pin2Meet on any phone, enter their phone number and PIN, see all saved contacts, call in one tap, and chat live.',
           },
         },
         {
@@ -201,7 +201,7 @@ const jsonLd = {
           name: 'Can I use Pin2Meet for a no phone zone group chat, lost phone reconnect, or temporary group chat without signup?',
           acceptedAnswer: {
             '@type': 'Answer',
-            text: 'Yes. Pin2Meet requires no account or app login. If your phone is in a temple/exam locker or battery dies during a trip, borrow someone else’s phone, enter any saved number and the 4–6 digit PIN, and your private group chat opens automatically.',
+            text: 'Yes. Pin2Meet requires no account or app login. If your phone is in a temple/exam locker or battery dies during a trip, borrow someone else’s phone, enter any saved 10-digit number and the 4-digit PIN, and your private group chat opens automatically.',
           },
         },
         {
@@ -209,7 +209,7 @@ const jsonLd = {
           name: 'Bheed, mela, trip ya shadi function me kho jaye to Pin2Meet kaise madad karta hai?',
           acceptedAnswer: {
             '@type': 'Answer',
-            text: 'Trip, yatra, Kumbh Mela ya shadi function se pehle creator sabhi members ke naam aur phone number ek 4 se 6 digit PIN ke sath save kar deta hai. Baad me kisi bhi phone se apna number aur PIN dalkar bina login kiye sabke number dekh sakte hain, call kar sakte hain aur live chat kar sakte hain.',
+            text: 'Trip, yatra, Kumbh Mela ya shadi function se pehle creator sabhi members ke naam aur 10-digit phone number ek 4-digit PIN ke sath save kar deta hai. Baad me kisi bhi phone se apna number aur PIN dalkar bina login kiye sabke number dekh sakte hain, call kar sakte hain aur live chat kar sakte hain.',
           },
         },
         {

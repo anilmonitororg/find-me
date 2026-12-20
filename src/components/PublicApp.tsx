@@ -32,6 +32,15 @@ interface MemberDraftRow {
   phone: string;
 }
 
+const MAX_GROUP_PEOPLE = 500;
+
+function cleanPhoneInput(raw: string): string {
+  const digits = raw.replace(/\D/g, '');
+  if (digits.length === 11 && digits.startsWith('0')) return digits.slice(1);
+  if (digits.length === 12 && digits.startsWith('91')) return digits.slice(2);
+  return digits.slice(0, 10);
+}
+
 function makeRow(): MemberDraftRow {
   return {
     uid: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
@@ -149,13 +158,14 @@ export default function PublicApp() {
     setDeletedMemberNotice(null);
     setTopNotice(null);
 
-    const cleanedPin = joinPin.replace(/\D/g, '');
-    if (!joinPhone.trim()) {
-      setJoinError({ message: 'Please enter your phone number.' });
+    const cleanedPhone = cleanPhoneInput(joinPhone);
+    const cleanedPin = joinPin.replace(/\D/g, '').slice(0, 4);
+    if (!/^\d{10}$/.test(cleanedPhone)) {
+      setJoinError({ message: 'Please enter a valid 10-digit phone number.' });
       return;
     }
-    if (!/^\d{4,6}$/.test(cleanedPin)) {
-      setJoinError({ message: 'Please enter a valid 4 to 6 digit numeric PIN.' });
+    if (!/^\d{4}$/.test(cleanedPin)) {
+      setJoinError({ message: 'Please enter a valid 4-digit numeric PIN.' });
       return;
     }
 
@@ -164,7 +174,7 @@ export default function PublicApp() {
       const res = await fetch('/api/groups/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ phone: joinPhone.trim(), pin: cleanedPin }),
+        body: JSON.stringify({ phone: cleanedPhone, pin: cleanedPin }),
       });
       const data = await res.json();
       if (!res.ok || !data.ok) {
@@ -260,13 +270,27 @@ export default function PublicApp() {
     setCreateError(null);
     setTopNotice(null);
 
-    const cleanedPin = createPin.replace(/\D/g, '');
-    if (!creatorName.trim() || !creatorPhone.trim()) {
-      setCreateError('Please enter both the Creator Name and Creator Phone Number.');
+    const cleanedCreatorPhone = cleanPhoneInput(creatorPhone);
+    const cleanedPin = createPin.replace(/\D/g, '').slice(0, 4);
+    if (!creatorName.trim() || !/^\d{10}$/.test(cleanedCreatorPhone)) {
+      setCreateError('Please enter Creator Name and a valid 10-digit Creator Phone Number.');
       return;
     }
-    if (!/^\d{4,6}$/.test(cleanedPin)) {
-      setCreateError('PIN must be 4 to 6 numeric digits (numbers 0–9 only).');
+    for (let i = 0; i < memberRows.length; i++) {
+      const rowName = memberRows[i].name.trim();
+      const rowPhone = cleanPhoneInput(memberRows[i].phone);
+      if (!rowName && !memberRows[i].phone.trim()) continue;
+      if (!rowName) {
+        setCreateError(`Please enter a name for Person #${i + 2}.`);
+        return;
+      }
+      if (!/^\d{10}$/.test(rowPhone)) {
+        setCreateError(`Please enter a valid 10-digit phone number for ${rowName}.`);
+        return;
+      }
+    }
+    if (!/^\d{4}$/.test(cleanedPin)) {
+      setCreateError('PIN must be 4 numeric digits.');
       return;
     }
 
@@ -279,9 +303,12 @@ export default function PublicApp() {
           title: groupTitle.trim(),
           meetingNote: meetingNote.trim(),
           creatorName: creatorName.trim(),
-          creatorPhone: creatorPhone.trim(),
+          creatorPhone: cleanedCreatorPhone,
           pin: cleanedPin,
-          members: memberRows.map((r) => ({ name: r.name.trim(), phone: r.phone.trim() })),
+          members: memberRows.map((r) => ({
+            name: r.name.trim(),
+            phone: cleanPhoneInput(r.phone),
+          })),
         }),
       });
       const data = await res.json();
@@ -451,7 +478,7 @@ export default function PublicApp() {
             </h1>
 
             <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
-              No account or registration required. Before entering a crowded mela, festival, station, or a venue where phones aren&apos;t allowed, save your group&apos;s names and phone numbers with a simple <strong>4–6 digit PIN</strong>. Later, borrow any phone, open <strong>Pin2Meet</strong>, enter your phone number &amp; PIN, and instantly call or chat live with everyone.
+              No account or registration required. Before entering a crowded mela, festival, station, or a venue where phones aren&apos;t allowed, save your group&apos;s names and 10-digit phone numbers (up to 500 people) with a simple <strong>4-digit PIN</strong>. Later, borrow any phone, open <strong>Pin2Meet</strong>, enter your phone number &amp; PIN, and instantly call or chat live with everyone.
             </p>
 
             {/* Quick Feature Bullets */}
@@ -539,24 +566,32 @@ export default function PublicApp() {
                       Find Your Group &amp; Open Chat
                     </h2>
                     <p className="text-xs sm:text-sm text-slate-500 mt-1">
-                      Enter any phone number saved in your group record and your 4–6 digit PIN. Your private chat opens automatically.
+                      Enter any 10-digit phone number saved in your group record and your 4-digit PIN. Your private chat opens automatically.
                     </p>
                   </div>
 
                   <form onSubmit={handleJoinSubmit} className="space-y-4">
                     <div>
-                      <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
-                        Your Phone Number (or Registered Number)
-                      </label>
+                      <div className="flex items-center justify-between mb-1.5">
+                        <label className="block text-xs font-bold uppercase tracking-wider text-slate-700">
+                          Your Phone Number (10 Digits)
+                        </label>
+                        <span className="text-[11px] font-mono text-slate-400">
+                          {joinPhone.length}/10 digits
+                        </span>
+                      </div>
                       <div className="relative">
                         <Phone className="h-4 w-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
                         <input
                           type="tel"
+                          inputMode="numeric"
+                          pattern="\d{10}"
+                          maxLength={10}
                           required
-                          autoComplete="tel"
+                          autoComplete="tel-national"
                           value={joinPhone}
-                          onChange={(e) => setJoinPhone(e.target.value)}
-                          placeholder="e.g. 9876543210 or +91 98765 43210"
+                          onChange={(e) => setJoinPhone(cleanPhoneInput(e.target.value))}
+                          placeholder="10-digit phone number"
                           className="w-full rounded-xl border border-slate-300 bg-slate-50 pl-10 pr-4 py-3.5 text-base sm:text-sm font-mono text-slate-900 outline-none focus:bg-white focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20"
                         />
                       </div>
@@ -565,10 +600,10 @@ export default function PublicApp() {
                     <div>
                       <div className="flex items-center justify-between mb-1.5">
                         <label className="block text-xs font-bold uppercase tracking-wider text-slate-700">
-                          Group PIN (4 to 6 Digits)
+                          Group PIN (4 Digits)
                         </label>
                         <span className="text-[11px] font-mono text-slate-400">
-                          {joinPin.length}/6 digits
+                          {joinPin.length}/4 digits
                         </span>
                       </div>
                       <div className="relative">
@@ -576,12 +611,12 @@ export default function PublicApp() {
                         <input
                           type={joinPinVisible ? 'text' : 'password'}
                           inputMode="numeric"
-                          pattern="\d{4,6}"
-                          maxLength={6}
+                          pattern="\d{4}"
+                          maxLength={4}
                           required
                           value={joinPin}
-                          onChange={(e) => setJoinPin(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                          placeholder="Enter 4–6 digit numeric PIN"
+                          onChange={(e) => setJoinPin(e.target.value.replace(/\D/g, '').slice(0, 4))}
+                          placeholder="Enter 4-digit PIN"
                           className="w-full rounded-xl border border-slate-300 bg-slate-50 pl-10 pr-12 py-3.5 text-base sm:text-sm font-mono tracking-[0.25em] text-slate-900 outline-none focus:bg-white focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20"
                         />
                         <button
@@ -725,7 +760,7 @@ export default function PublicApp() {
                 </div>
               )}
 
-              {/* TAB 2: CREATE GROUP RECORD WITH CREATOR + PEOPLE LIST + 4-6 DIGIT PIN */}
+              {/* TAB 2: CREATE GROUP RECORD WITH CREATOR + PEOPLE LIST + 4 DIGIT PIN */}
               {activeTab === 'create' && (
                 <div className="p-5 sm:p-7 space-y-5">
                   <div className="flex flex-wrap items-start justify-between gap-2">
@@ -734,12 +769,12 @@ export default function PublicApp() {
                         Add Group Record &amp; Private Chat
                       </h2>
                       <p className="text-xs sm:text-sm text-slate-500 mt-1">
-                        Add your details as the creator, list everyone&apos;s name &amp; phone number, and set a 4–6 digit PIN.
+                        Add creator details, list up to 500 people with 10-digit phone numbers, and set a 4-digit PIN.
                       </p>
                     </div>
                     <span className="inline-flex items-center gap-1 rounded-full bg-teal-50 border border-teal-200 px-2.5 py-1 text-xs font-bold text-teal-800">
                       <Users className="h-3.5 w-3.5" />
-                      {filledPeopleCount} {filledPeopleCount === 1 ? 'Person' : 'People'}
+                      {filledPeopleCount} / {MAX_GROUP_PEOPLE}
                     </span>
                   </div>
 
@@ -800,32 +835,40 @@ export default function PublicApp() {
                         />
                         <input
                           type="tel"
+                          inputMode="numeric"
+                          pattern="\d{10}"
+                          maxLength={10}
                           required
                           value={creatorPhone}
-                          onChange={(e) => setCreatorPhone(e.target.value)}
-                          placeholder="Creator phone number *"
+                          onChange={(e) => setCreatorPhone(cleanPhoneInput(e.target.value))}
+                          placeholder="Creator 10-digit phone *"
                           className="w-full rounded-xl border border-amber-200 bg-white px-3.5 py-3 text-base sm:text-sm font-mono text-slate-900 outline-none focus:border-teal-500"
                         />
                       </div>
                     </div>
 
-                    {/* Dynamic People List */}
+                    {/* Dynamic People List (up to 500 people total) */}
                     <div className="space-y-2.5">
-                      <div className="flex items-center justify-between">
+                      <div className="flex items-center justify-between gap-2">
                         <label className="text-xs font-bold uppercase tracking-wider text-slate-700">
-                          Other People in This Record
+                          People List ({1 + memberRows.length}/{MAX_GROUP_PEOPLE})
                         </label>
                         <button
                           type="button"
-                          onClick={() => setMemberRows((prev) => [...prev, makeRow()])}
-                          className="inline-flex items-center gap-1 rounded-lg bg-teal-50 border border-teal-200 px-2.5 py-1.5 text-xs font-bold text-teal-800 hover:bg-teal-100 transition cursor-pointer"
+                          disabled={1 + memberRows.length >= MAX_GROUP_PEOPLE}
+                          onClick={() =>
+                            setMemberRows((prev) =>
+                              1 + prev.length >= MAX_GROUP_PEOPLE ? prev : [...prev, makeRow()]
+                            )
+                          }
+                          className="inline-flex items-center gap-1 rounded-lg bg-teal-50 border border-teal-200 px-2.5 py-1.5 text-xs font-bold text-teal-800 hover:bg-teal-100 disabled:opacity-50 transition cursor-pointer"
                         >
                           <Plus className="h-3.5 w-3.5" />
                           Add Person
                         </button>
                       </div>
 
-                      <div className="space-y-2 max-h-72 overflow-y-auto thin-scroll pr-1">
+                      <div className="space-y-2 max-h-80 overflow-y-auto thin-scroll pr-1">
                         {memberRows.map((row, idx) => (
                           <div
                             key={row.uid}
@@ -850,15 +893,18 @@ export default function PublicApp() {
                             />
                             <input
                               type="tel"
+                              inputMode="numeric"
+                              maxLength={10}
                               value={row.phone}
-                              onChange={(e) =>
+                              onChange={(e) => {
+                                const cleaned = cleanPhoneInput(e.target.value);
                                 setMemberRows((prev) =>
                                   prev.map((item) =>
-                                    item.uid === row.uid ? { ...item, phone: e.target.value } : item
+                                    item.uid === row.uid ? { ...item, phone: cleaned } : item
                                   )
-                                )
-                              }
-                              placeholder="Phone number"
+                                );
+                              }}
+                              placeholder="10-digit phone"
                               className="flex-1 min-w-0 rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-base sm:text-sm font-mono text-slate-900 outline-none focus:border-teal-500"
                             />
                             <button
@@ -880,18 +926,18 @@ export default function PublicApp() {
                       </div>
                     </div>
 
-                    {/* 4-6 Digit Numeric PIN */}
+                    {/* 4-Digit Numeric PIN */}
                     <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4 space-y-2">
                       <div className="flex items-center justify-between">
                         <label className="text-xs font-bold uppercase tracking-wider text-slate-700">
-                          Set Private PIN (Min 4 – Max 6 Digits) *
+                          Set Private 4-Digit PIN *
                         </label>
                         <span
                           className={`text-[11px] font-mono font-bold ${
-                            /^\d{4,6}$/.test(createPin) ? 'text-emerald-600' : 'text-slate-400'
+                            /^\d{4}$/.test(createPin) ? 'text-emerald-600' : 'text-slate-400'
                           }`}
                         >
-                          {createPin.length}/4–6 digits
+                          {createPin.length}/4 digits
                         </span>
                       </div>
                       <div className="relative">
@@ -899,12 +945,12 @@ export default function PublicApp() {
                         <input
                           type={createPinVisible ? 'text' : 'password'}
                           inputMode="numeric"
-                          pattern="\d{4,6}"
-                          maxLength={6}
+                          pattern="\d{4}"
+                          maxLength={4}
                           required
                           value={createPin}
-                          onChange={(e) => setCreatePin(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                          placeholder="Numbers only, e.g. 4829 or 123456"
+                          onChange={(e) => setCreatePin(e.target.value.replace(/\D/g, '').slice(0, 4))}
+                          placeholder="e.g. 4829"
                           className="w-full rounded-xl border border-slate-300 bg-white pl-10 pr-12 py-3 text-base sm:text-sm font-mono tracking-[0.25em] text-slate-900 outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20"
                         />
                         <button
@@ -961,7 +1007,7 @@ export default function PublicApp() {
               </span>
               <h3 className="text-base font-bold text-slate-900">Save Your Group Online</h3>
               <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-                Add the creator&apos;s name &amp; phone plus as many people as you want in the list, and choose a 4–6 digit numeric PIN.
+                Add the creator&apos;s name &amp; 10-digit phone plus up to 500 people in the list, and choose a 4-digit numeric PIN.
               </p>
             </div>
 
@@ -1013,7 +1059,7 @@ export default function PublicApp() {
             <div className="rounded-2xl bg-white border border-slate-200 p-4 space-y-1.5 shadow-2xs">
               <h3 className="text-sm font-bold text-slate-900">Wedding &amp; All Function Team App</h3>
               <p className="text-xs text-slate-600 leading-relaxed">
-                Wedding, sangeet, corporate event ya kisi bhi function ke liye temporary group chat (no signup) — bas ek 4–6 digit PIN team chat banayein.
+                Wedding, sangeet, corporate event ya kisi bhi function ke liye temporary group chat (no signup) — bas ek 4-digit PIN team chat banayein.
               </p>
             </div>
             <div className="rounded-2xl bg-white border border-slate-200 p-4 space-y-1.5 shadow-2xs">
@@ -1038,10 +1084,10 @@ export default function PublicApp() {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
             <div className="rounded-2xl bg-white border border-slate-200 p-4 space-y-1.5 shadow-2xs">
               <h3 className="text-sm font-bold text-slate-900">
-                How does a 4–6 digit PIN team chat work without signup?
+                How does a 4-digit PIN team chat work without signup?
               </h3>
               <p className="text-xs text-slate-600 leading-relaxed">
-                Add your squad&apos;s names and phone numbers once with a 4 to 6 digit numeric PIN. Anyone listed can open the temporary group chat from any browser or phone without creating an account.
+                Add up to 500 squad names and 10-digit phone numbers once with a 4-digit numeric PIN. Anyone listed can open the temporary group chat from any browser or phone without creating an account.
               </p>
             </div>
             <div className="rounded-2xl bg-white border border-slate-200 p-4 space-y-1.5 shadow-2xs">
@@ -1049,7 +1095,7 @@ export default function PublicApp() {
                 Bheed, mela ya trip me phone kho jaye to kya kare?
               </h3>
               <p className="text-xs text-slate-600 leading-relaxed">
-                Kisi bhi aas-paas ke vyakti ke phone par <strong>pin2meet.xpertbite.in</strong> kholein, apna registered number aur 4–6 digit PIN dalein — saare group contacts, Call button aur live chat apne aap open ho jayenge.
+                Kisi bhi aas-paas ke vyakti ke phone par <strong>pin2meet.xpertbite.in</strong> kholein, apna 10-digit registered number aur 4-digit PIN dalein — saare group contacts, Call button aur live chat apne aap open ho jayenge.
               </p>
             </div>
             <div className="rounded-2xl bg-white border border-slate-200 p-4 space-y-1.5 shadow-2xs">
@@ -1057,7 +1103,7 @@ export default function PublicApp() {
                 भीड़ या कुंभ मेला में परिवार से बिछड़ने पर कैसे जुड़ें?
               </h3>
               <p className="text-xs text-slate-600 leading-relaxed">
-                बिना लॉगिन प्राइवेट ग्रुप चैट में पहले से सेव नंबर और 4–6 अंक का पिन डालकर किसी भी फ़ोन से तुरंत अपने परिवार का नंबर देखें, कॉल करें और लाइव चैट करें।
+                बिना लॉगिन प्राइवेट ग्रुप चैट में पहले से सेव 10 अंकों का नंबर और 4 अंक का पिन डालकर किसी भी फ़ोन से तुरंत अपने परिवार का नंबर देखें, कॉल करें और लाइव चैट करें।
               </p>
             </div>
             <div className="rounded-2xl bg-white border border-slate-200 p-4 space-y-1.5 shadow-2xs">

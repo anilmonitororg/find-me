@@ -391,6 +391,11 @@ export default function ChatRoom({ session, onExit, onCreateNewAfterDelete }: Ch
   async function handleAddMember(e: React.FormEvent) {
     e.preventDefault();
     if (addingMember) return;
+    const cleanedPhone = newMemberPhone.replace(/\D/g, '').slice(0, 10);
+    if (!/^\d{10}$/.test(cleanedPhone)) {
+      setAddMemberErr('Please enter a valid 10-digit phone number.');
+      return;
+    }
     setAddMemberErr(null);
     setAddingMember(true);
 
@@ -403,7 +408,7 @@ export default function ChatRoom({ session, onExit, onCreateNewAfterDelete }: Ch
         },
         body: JSON.stringify({
           name: newMemberName,
-          phone: newMemberPhone,
+          phone: cleanedPhone,
         }),
       });
       const data = await res.json();
@@ -506,7 +511,7 @@ export default function ChatRoom({ session, onExit, onCreateNewAfterDelete }: Ch
           <div>
             <h2 className="text-sm font-bold text-slate-900 flex items-center gap-2">
               <Users className="h-4 w-4 text-teal-600" />
-              Group Contacts ({members.length})
+              Group Contacts ({members.length} / 500)
             </h2>
             <p className="text-xs text-slate-500 mt-0.5">
               <span className="inline-block h-2 w-2 rounded-full bg-emerald-500 mr-1.5 align-middle" />
@@ -654,10 +659,15 @@ export default function ChatRoom({ session, onExit, onCreateNewAfterDelete }: Ch
                   />
                   <input
                     type="tel"
+                    inputMode="numeric"
+                    pattern="\d{10}"
+                    maxLength={10}
                     required
-                    placeholder="Phone number"
+                    placeholder="10-digit phone number"
                     value={newMemberPhone}
-                    onChange={(e) => setNewMemberPhone(e.target.value)}
+                    onChange={(e) =>
+                      setNewMemberPhone(e.target.value.replace(/\D/g, '').slice(0, 10))
+                    }
                     className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-base sm:text-sm font-mono outline-none focus:border-teal-500"
                   />
                   {addMemberErr && (

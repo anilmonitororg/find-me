@@ -339,4 +339,52 @@ void main() {
     expect(find.text('Call Creator (Rahul)'), findsOneWidget);
     expect(find.byKey(const Key('restore_submit_btn')), findsNothing);
   });
+
+  testWidgets(
+    'Top switcher stays locked full width, enforces 10-digit phone & 4-digit PIN, and exposes links',
+    (WidgetTester tester) async {
+      final api = FindMeApiService(baseUrl: 'http://localhost:3000', client: MockClient((_) async => http.Response('{}', 404)));
+
+      await tester.pumpWidget(
+        FindMeApp(apiService: api, skipBootRestore: true, enableRealtime: false),
+      );
+      await tester.pumpAndSettle();
+
+      // Website & Privacy Policy links present on main screen
+      expect(find.byKey(const Key('home_website_link')), findsOneWidget);
+      expect(find.byKey(const Key('home_privacy_link')), findsOneWidget);
+
+      // Measure top switcher bar before switching tabs
+      final openRect = tester.getRect(find.byKey(const Key('top_tab_switcher_bar')));
+      expect(openRect.top, lessThan(120));
+
+      // Phone caps at 10 digits & PIN caps at 4 digits; no "only" text on PIN labels
+      await tester.enterText(find.byKey(const Key('open_phone_field')), '9876543210999');
+      await tester.enterText(find.byKey(const Key('open_pin_field')), '482956');
+      final openPhone = tester.widget<TextField>(find.byKey(const Key('open_phone_field')));
+      final openPin = tester.widget<TextField>(find.byKey(const Key('open_pin_field')));
+      expect(openPhone.controller?.text, '9876543210');
+      expect(openPin.controller?.text, '4829');
+      expect(find.textContaining('only'), findsNothing);
+
+      // Switch to Create tab and verify top switcher bar keeps exact same position & full width
+      await tester.tap(find.text('Create'));
+      await tester.pumpAndSettle();
+
+      final createRect = tester.getRect(find.byKey(const Key('top_tab_switcher_bar')));
+      expect(createRect, openRect);
+
+      // Add Person increments counter cleanly toward 500 capacity
+      expect(find.text('People List (3/500)'), findsOneWidget);
+      await tester.ensureVisible(find.byKey(const Key('add_person_btn')));
+      await tester.tap(find.byKey(const Key('add_person_btn')));
+      await tester.pumpAndSettle();
+      expect(find.text('People List (4/500)'), findsOneWidget);
+
+      // Create PIN also strictly caps at 4 digits
+      await tester.enterText(find.byKey(const Key('create_pin_field')), '123456');
+      final createPin = tester.widget<TextField>(find.byKey(const Key('create_pin_field')));
+      expect(createPin.controller?.text, '1234');
+    },
+  );
 }

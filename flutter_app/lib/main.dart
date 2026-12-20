@@ -99,6 +99,29 @@ class _FindMeAppState extends State<FindMeApp> {
         useMaterial3: true,
         colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF0D9488)),
         scaffoldBackgroundColor: const Color(0xFFF1F5F9),
+        inputDecorationTheme: InputDecorationTheme(
+          isDense: false,
+          filled: true,
+          fillColor: const Color(0xFFF8FAFC),
+          floatingLabelBehavior: FloatingLabelBehavior.auto,
+          floatingLabelAlignment: FloatingLabelAlignment.start,
+          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(14),
+            gapPadding: 6,
+            borderSide: const BorderSide(color: Color(0xFFCBD5E1)),
+          ),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(14),
+            gapPadding: 6,
+            borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(14),
+            gapPadding: 6,
+            borderSide: const BorderSide(color: Color(0xFF0D9488), width: 1.6),
+          ),
+        ),
       ),
       home: _restoring
           ? Scaffold(

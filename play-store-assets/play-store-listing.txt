@@ -11,7 +11,7 @@ Whether you are heading out on a group trip, visiting a huge crowd or mela (such
 
 HOW IT WORKS
 1. Create a Private Group in Seconds
-Add a group/event name, creator name and phone number, all team/family members with their names and phone numbers, and set a shared 4 to 6 digit numeric PIN.
+Add a group/event name, creator name and 10-digit phone number, up to 500 team/family members with their names and 10-digit phone numbers, and set a shared 4-digit numeric PIN.
 
 2. Open Chat From Any Phone (No Login Needed)
 Anyone saved in the list can open Pin2Meet on any device, enter their registered phone number + shared PIN, and jump straight into the group's private real-time chat.
@@ -24,7 +24,7 @@ Only the group creator can delete the group using their phone number + PIN. If d
 
 KEY FEATURES
 • Temporary group chat with zero signup or account creation
-• Shared 4–6 digit numeric PIN access for up to your full squad
+• Shared 4-digit numeric PIN access for up to 500 people per group
 • Fast real-time messaging and live active member count
 • Shared member directory with one-tap phone calling
 • Ideal for crowded places, Kumbh Mela family reconnect, yatra group tracking, wedding & function coordination, and no-phone zones / lost phone reconnect
