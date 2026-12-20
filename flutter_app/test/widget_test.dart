@@ -217,6 +217,11 @@ void main() {
     final msgField = tester.widget<TextField>(find.byKey(const Key('chat_message_field')));
     expect(msgField.maxLines, 1);
 
+    // Tapping the chat input opens focus immediately in a single frame
+    await tester.tap(find.byKey(const Key('chat_message_field')));
+    await tester.pump();
+    expect(msgField.focusNode?.hasFocus, isTrue);
+
     // Entering 501 words disables Send and displays counter alert
     final tooLongText = List.filled(501, 'hello').join(' ');
     await tester.enterText(find.byKey(const Key('chat_message_field')), tooLongText);

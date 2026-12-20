@@ -40,8 +40,11 @@ class _ChatScreenState extends State<ChatScreen> {
   late List<MemberInfo> _members;
   late List<ChatMessage> _messages;
   final _msgController = TextEditingController();
+  final _msgFocusNode = FocusNode();
   final _scrollController = ScrollController();
   final _imagePicker = ImagePicker();
+  final ValueNotifier<int> _wordCountNotifier = ValueNotifier<int>(0);
+  final ValueNotifier<bool> _showJumpToBottomNotifier = ValueNotifier<bool>(false);
 
   io.Socket? _socket;
   Timer? _pollTimer;
@@ -51,10 +54,8 @@ class _ChatScreenState extends State<ChatScreen> {
   bool _deleting = false;
   bool _uploadingPhoto = false;
   bool _downloadingChat = false;
-  bool _showJumpToBottom = false;
   int _latestMsgTs = 0;
   int _localCounter = 0;
-  int _wordCount = 0;
 
   @override
   void initState() {
@@ -85,14 +86,17 @@ class _ChatScreenState extends State<ChatScreen> {
     _pollTimer?.cancel();
     _socket?.dispose();
     _msgController.dispose();
+    _msgFocusNode.dispose();
     _scrollController.dispose();
+    _wordCountNotifier.dispose();
+    _showJumpToBottomNotifier.dispose();
     super.dispose();
   }
 
   void _onMessageDraftChanged() {
     final nextCount = _countWords(_msgController.text);
-    if (nextCount != _wordCount && mounted) {
-      setState(() => _wordCount = nextCount);
+    if (nextCount != _wordCountNotifier.value) {
+      _wordCountNotifier.value = nextCount;
     }
   }
 
@@ -107,9 +111,25 @@ class _ChatScreenState extends State<ChatScreen> {
     final distFromBottom =
         _scrollController.position.maxScrollExtent - _scrollController.position.pixels;
     final shouldShow = distFromBottom > 180;
-    if (shouldShow != _showJumpToBottom && mounted) {
-      setState(() => _showJumpToBottom = shouldShow);
+    if (shouldShow != _showJumpToBottomNotifier.value) {
+      _showJumpToBottomNotifier.value = shouldShow;
     }
+  }
+
+  static bool _membersChanged(List<MemberInfo> prev, List<MemberInfo> next) {
+    if (prev.length != next.length) return true;
+    for (var i = 0; i < prev.length; i++) {
+      final a = prev[i];
+      final b = next[i];
+      if (a.id != b.id ||
+          a.name != b.name ||
+          a.phone != b.phone ||
+          a.online != b.online ||
+          a.isCreator != b.isCreator) {
+        return true;
+      }
+    }
+    return false;
   }
 
   bool _isNearBottom() {
@@ -220,10 +240,12 @@ class _ChatScreenState extends State<ChatScreen> {
           afterTs: _latestMsgTs,
         );
         if (!mounted) return;
-        setState(() {
-          _connected = true;
-          _members = result.members;
-        });
+        if (!_connected || _membersChanged(_members, result.members)) {
+          setState(() {
+            _connected = true;
+            _members = result.members;
+          });
+        }
         for (final msg in result.messages) {
           _appendOrConfirmMessage(msg);
         }
@@ -680,6 +702,7 @@ class _ChatScreenState extends State<ChatScreen> {
   @override
   Widget build(BuildContext context) {
     final onlineCount = _members.where((m) => m.online).length;
+    final bubbleMaxWidth = MediaQuery.sizeOf(context).width * 0.78;
 
     return Scaffold(
       backgroundColor: const Color(0xFFEEF2F6),
@@ -779,71 +802,79 @@ class _ChatScreenState extends State<ChatScreen> {
           Column(
             children: [
               Expanded(
-                child: ListView.builder(
-                  controller: _scrollController,
-                  physics: const BouncingScrollPhysics(),
-                  keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
-                  itemCount: _messages.length,
-                  itemBuilder: (_, index) {
-                    final msg = _messages[index];
-                    final showDateHeader =
-                        index == 0 || _dateKey(_messages[index - 1].createdAt) != _dateKey(msg.createdAt);
-                    return KeyedSubtree(
-                      key: ValueKey(msg.id),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          if (showDateHeader)
-                            Center(
-                              child: Container(
-                                margin: const EdgeInsets.only(top: 6, bottom: 8),
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 12,
-                                  vertical: 4,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFFE2E8F0),
-                                  borderRadius: BorderRadius.circular(14),
-                                ),
-                                child: Text(
-                                  _formatDateHeader(msg.createdAt),
-                                  style: const TextStyle(
-                                    fontSize: 11.5,
-                                    fontWeight: FontWeight.w700,
-                                    color: Color(0xFF334155),
+                child: RepaintBoundary(
+                  child: ListView.builder(
+                    controller: _scrollController,
+                    physics: const ClampingScrollPhysics(),
+                    keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+                    itemCount: _messages.length,
+                    itemBuilder: (_, index) {
+                      final msg = _messages[index];
+                      final showDateHeader =
+                          index == 0 ||
+                          _dateKey(_messages[index - 1].createdAt) !=
+                              _dateKey(msg.createdAt);
+                      return KeyedSubtree(
+                        key: ValueKey(msg.id),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            if (showDateHeader)
+                              Center(
+                                child: Container(
+                                  margin: const EdgeInsets.only(top: 6, bottom: 8),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 12,
+                                    vertical: 4,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFE2E8F0),
+                                    borderRadius: BorderRadius.circular(14),
+                                  ),
+                                  child: Text(
+                                    _formatDateHeader(msg.createdAt),
+                                    style: const TextStyle(
+                                      fontSize: 11.5,
+                                      fontWeight: FontWeight.w700,
+                                      color: Color(0xFF334155),
+                                    ),
                                   ),
                                 ),
                               ),
-                            ),
-                          _buildMessageTile(msg),
-                        ],
-                      ),
-                    );
-                  },
-                ),
-              ),
-              Container(
-                color: Colors.white,
-                padding: const EdgeInsets.only(top: 6),
-                child: SizedBox(
-                  height: 34,
-                  child: ListView.separated(
-                    scrollDirection: Axis.horizontal,
-                    physics: const BouncingScrollPhysics(),
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                    itemCount: _quickPhrases.length,
-                    separatorBuilder: (_, _) => const SizedBox(width: 6),
-                    itemBuilder: (_, idx) {
-                      final phrase = _quickPhrases[idx];
-                      return ActionChip(
-                        label: Text(phrase, style: const TextStyle(fontSize: 12)),
-                        backgroundColor: const Color(0xFFF8FAFC),
-                        side: const BorderSide(color: Color(0xFFE2E8F0)),
-                        padding: const EdgeInsets.symmetric(horizontal: 6),
-                        onPressed: () => _sendMessage(phrase),
+                            _buildMessageTile(msg, bubbleMaxWidth),
+                          ],
+                        ),
                       );
                     },
+                  ),
+                ),
+              ),
+              RepaintBoundary(
+                child: Container(
+                  color: Colors.white,
+                  padding: const EdgeInsets.only(top: 6),
+                  child: SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    physics: const ClampingScrollPhysics(),
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    child: Row(
+                      children: [
+                        for (var i = 0; i < _quickPhrases.length; i++) ...[
+                          if (i > 0) const SizedBox(width: 6),
+                          ActionChip(
+                            label: Text(
+                              _quickPhrases[i],
+                              style: const TextStyle(fontSize: 12),
+                            ),
+                            backgroundColor: const Color(0xFFF8FAFC),
+                            side: const BorderSide(color: Color(0xFFE2E8F0)),
+                            padding: const EdgeInsets.symmetric(horizontal: 6),
+                            onPressed: () => _sendMessage(_quickPhrases[i]),
+                          ),
+                        ],
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -856,18 +887,25 @@ class _ChatScreenState extends State<ChatScreen> {
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
-                      if (_wordCount > maxMessageWords)
-                        Padding(
-                          padding: const EdgeInsets.only(right: 6, bottom: 4),
-                          child: Text(
-                            '$_wordCount / $maxMessageWords words',
-                            style: const TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w600,
-                              color: Color(0xFFE11D48),
+                      ValueListenableBuilder<int>(
+                        valueListenable: _wordCountNotifier,
+                        builder: (_, count, _) {
+                          if (count <= maxMessageWords) {
+                            return const SizedBox.shrink();
+                          }
+                          return Padding(
+                            padding: const EdgeInsets.only(right: 6, bottom: 4),
+                            child: Text(
+                              '$count / $maxMessageWords words',
+                              style: const TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w600,
+                                color: Color(0xFFE11D48),
+                              ),
                             ),
-                          ),
-                        ),
+                          );
+                        },
+                      ),
                       Row(
                         crossAxisAlignment: CrossAxisAlignment.center,
                         children: [
@@ -892,7 +930,9 @@ class _ChatScreenState extends State<ChatScreen> {
                             child: TextField(
                               key: const Key('chat_message_field'),
                               controller: _msgController,
+                              focusNode: _msgFocusNode,
                               maxLines: 1,
+                              textCapitalization: TextCapitalization.sentences,
                               textInputAction: TextInputAction.send,
                               onSubmitted: (_) => _sendMessage(),
                               decoration: InputDecoration(
@@ -923,15 +963,18 @@ class _ChatScreenState extends State<ChatScreen> {
                             ),
                           ),
                           const SizedBox(width: 6),
-                          IconButton.filled(
-                            key: const Key('chat_send_btn'),
-                            style: IconButton.styleFrom(
-                              padding: const EdgeInsets.all(10),
+                          ValueListenableBuilder<int>(
+                            valueListenable: _wordCountNotifier,
+                            builder: (_, count, _) => IconButton.filled(
+                              key: const Key('chat_send_btn'),
+                              style: IconButton.styleFrom(
+                                padding: const EdgeInsets.all(10),
+                              ),
+                              onPressed: count > maxMessageWords
+                                  ? null
+                                  : () => _sendMessage(),
+                              icon: const Icon(Icons.send_rounded, size: 20),
                             ),
-                            onPressed: _wordCount > maxMessageWords
-                                ? null
-                                : () => _sendMessage(),
-                            icon: const Icon(Icons.send_rounded, size: 20),
                           ),
                         ],
                       ),
@@ -941,23 +984,28 @@ class _ChatScreenState extends State<ChatScreen> {
               ),
             ],
           ),
-          if (_showJumpToBottom)
-            Positioned(
-              right: 16,
-              bottom: 116,
-              child: FloatingActionButton.small(
-                onPressed: () => _scrollToBottom(),
-                backgroundColor: Colors.white,
-                foregroundColor: const Color(0xFF0D9488),
-                child: const Icon(Icons.keyboard_arrow_down_rounded),
-              ),
-            ),
+          ValueListenableBuilder<bool>(
+            valueListenable: _showJumpToBottomNotifier,
+            builder: (_, showJump, _) {
+              if (!showJump) return const SizedBox.shrink();
+              return Positioned(
+                right: 16,
+                bottom: 116,
+                child: FloatingActionButton.small(
+                  onPressed: () => _scrollToBottom(),
+                  backgroundColor: Colors.white,
+                  foregroundColor: const Color(0xFF0D9488),
+                  child: const Icon(Icons.keyboard_arrow_down_rounded),
+                ),
+              );
+            },
+          ),
         ],
       ),
     );
   }
 
-  Widget _buildMessageTile(ChatMessage msg) {
+  Widget _buildMessageTile(ChatMessage msg, double bubbleMaxWidth) {
     if (msg.isSystem) {
       return Center(
         child: Container(
@@ -983,7 +1031,7 @@ class _ChatScreenState extends State<ChatScreen> {
       alignment: isMine ? Alignment.centerRight : Alignment.centerLeft,
       child: Container(
         constraints: BoxConstraints(
-          maxWidth: MediaQuery.of(context).size.width * 0.78,
+          maxWidth: bubbleMaxWidth,
         ),
         margin: const EdgeInsets.symmetric(vertical: 4),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
@@ -1003,13 +1051,6 @@ class _ChatScreenState extends State<ChatScreen> {
             bottomRight: Radius.circular(isMine ? 4 : 18),
           ),
           border: isMine ? null : Border.all(color: const Color(0xFFE2E8F0)),
-          boxShadow: const [
-            BoxShadow(
-              color: Color(0x0A0F172A),
-              blurRadius: 6,
-              offset: Offset(0, 2),
-            ),
-          ],
         ),
         child: Column(
           crossAxisAlignment: isMine ? CrossAxisAlignment.end : CrossAxisAlignment.start,
