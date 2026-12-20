@@ -15,8 +15,8 @@ export default function SiteFooter({ maxWidthClass = 'max-w-6xl' }: SiteFooterPr
   return (
     <footer className="border-t border-slate-200 bg-white/85 pt-5 pb-4 px-3.5 sm:px-6 text-xs text-slate-500">
       <div className={`${maxWidthClass} mx-auto space-y-3.5`}>
-        <div className="flex flex-wrap items-center justify-center sm:justify-between gap-x-5 gap-y-2.5">
-          <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0 flex-1 flex flex-wrap items-center gap-x-4 gap-y-1.5">
             <Link href="/about" className="font-semibold text-slate-700 hover:text-teal-700">
               {text.about}
             </Link>
@@ -27,7 +27,7 @@ export default function SiteFooter({ maxWidthClass = 'max-w-6xl' }: SiteFooterPr
               {text.help}:{' '}
               <a
                 href="mailto:anilarangi6@gmail.com"
-                className="font-semibold text-slate-700 hover:text-teal-700 no-underline"
+                className="font-semibold text-slate-700 hover:text-teal-700 no-underline break-all"
               >
                 anilarangi6@gmail.com
               </a>
@@ -35,7 +35,7 @@ export default function SiteFooter({ maxWidthClass = 'max-w-6xl' }: SiteFooterPr
           </div>
 
           <div
-            className="inline-flex items-center rounded-lg border border-slate-200 bg-slate-100 p-0.5"
+            className="inline-flex items-center rounded-lg border border-slate-200 bg-slate-100 p-0.5 shrink-0"
             role="group"
             aria-label="Language switcher"
           >
