@@ -74,6 +74,7 @@ export default function ChatRoom({ session, onExit, onCreateNewAfterDelete }: Ch
   const [showAddMember, setShowAddMember] = useState(false);
   const [newMemberName, setNewMemberName] = useState('');
   const [newMemberPhone, setNewMemberPhone] = useState('');
+  const [newMemberPin, setNewMemberPin] = useState('');
   const [addingMember, setAddingMember] = useState(false);
   const [addMemberErr, setAddMemberErr] = useState<string | null>(null);
 
@@ -392,8 +393,13 @@ export default function ChatRoom({ session, onExit, onCreateNewAfterDelete }: Ch
     e.preventDefault();
     if (addingMember) return;
     const cleanedPhone = newMemberPhone.replace(/\D/g, '').slice(0, 10);
+    const cleanedPin = newMemberPin.replace(/\D/g, '').slice(0, 4);
     if (!/^\d{10}$/.test(cleanedPhone)) {
       setAddMemberErr('Please enter a valid 10-digit phone number.');
+      return;
+    }
+    if (session.group.usesIndividualPins && !/^\d{4}$/.test(cleanedPin)) {
+      setAddMemberErr('Please enter a valid 4-digit PIN for this person.');
       return;
     }
     setAddMemberErr(null);
@@ -409,6 +415,7 @@ export default function ChatRoom({ session, onExit, onCreateNewAfterDelete }: Ch
         body: JSON.stringify({
           name: newMemberName,
           phone: cleanedPhone,
+          ...(session.group.usesIndividualPins ? { pin: cleanedPin } : {}),
         }),
       });
       const data = await res.json();
@@ -420,6 +427,7 @@ export default function ChatRoom({ session, onExit, onCreateNewAfterDelete }: Ch
       setMembers(data.members);
       setNewMemberName('');
       setNewMemberPhone('');
+      setNewMemberPin('');
       setShowAddMember(false);
     } catch {
       setAddMemberErr('Network error while adding person.');
@@ -670,6 +678,21 @@ export default function ChatRoom({ session, onExit, onCreateNewAfterDelete }: Ch
                     }
                     className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-base sm:text-sm font-mono outline-none focus:border-teal-500"
                   />
+                  {session.group.usesIndividualPins && (
+                    <input
+                      type="tel"
+                      inputMode="numeric"
+                      pattern="\d{4}"
+                      maxLength={4}
+                      required
+                      placeholder="4-digit PIN *"
+                      value={newMemberPin}
+                      onChange={(e) =>
+                        setNewMemberPin(e.target.value.replace(/\D/g, '').slice(0, 4))
+                      }
+                      className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-base sm:text-sm font-mono outline-none focus:border-teal-500"
+                    />
+                  )}
                   {addMemberErr && (
                     <p className="text-xs text-rose-600 font-medium">{addMemberErr}</p>
                   )}

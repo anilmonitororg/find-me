@@ -16,15 +16,19 @@ export async function POST(req: NextRequest) {
       title?: string;
       meetingNote?: string;
       pin?: string;
+      individualPins?: boolean;
+      creatorPin?: string;
       creatorName?: string;
       creatorPhone?: string;
-      members?: Array<{ name?: string; phone?: string }>;
+      members?: Array<{ name?: string; phone?: string; pin?: string }>;
     };
 
     const result = await createGroupRecord({
       title: body?.title,
       meetingNote: body?.meetingNote,
       pin: body?.pin,
+      individualPins: body?.individualPins,
+      creatorPin: body?.creatorPin,
       creatorName: body?.creatorName,
       creatorPhone: body?.creatorPhone,
       members: Array.isArray(body?.members) ? body.members : [],

@@ -5,6 +5,7 @@ class GroupInfo {
     required this.title,
     required this.meetingNote,
     required this.pinLength,
+    this.usesIndividualPins = false,
     required this.creatorName,
     required this.creatorPhone,
     required this.status,
@@ -15,6 +16,7 @@ class GroupInfo {
   final String title;
   final String meetingNote;
   final int pinLength;
+  final bool usesIndividualPins;
   final String creatorName;
   final String creatorPhone;
   final String status;
@@ -26,6 +28,7 @@ class GroupInfo {
       title: json['title']?.toString() ?? 'Private Group',
       meetingNote: json['meetingNote']?.toString() ?? '',
       pinLength: (json['pinLength'] as num?)?.toInt() ?? 4,
+      usesIndividualPins: json['usesIndividualPins'] == true,
       creatorName: json['creatorName']?.toString() ?? '',
       creatorPhone: json['creatorPhone']?.toString() ?? '',
       status: json['status']?.toString() ?? 'active',
@@ -144,14 +147,16 @@ class ChatSession {
 }
 
 class MemberDraftInput {
-  MemberDraftInput({this.name = '', this.phone = ''});
+  MemberDraftInput({this.name = '', this.phone = '', this.pin = ''});
 
   String name;
   String phone;
+  String pin;
 
   Map<String, String> toJson() => {
         'name': name.trim(),
         'phone': phone.trim(),
+        if (pin.trim().isNotEmpty) 'pin': pin.trim(),
       };
 }
 

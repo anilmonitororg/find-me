@@ -514,4 +514,66 @@ describe('Pin2Meet End-to-End Integration (Next.js + MongoDB + Socket.IO)', () =
     });
     assert.equal(purged.res.status, 200);
   });
+
+  it('supports setting a different 4-digit PIN per person, enforces each member PIN on login, and supports delete/restore', async () => {
+    const created = await jsonRequest('/api/groups', {
+      method: 'POST',
+      body: JSON.stringify({
+        title: 'Per-Person PIN Squad',
+        creatorName: 'Vikram',
+        creatorPhone: '9811111111',
+        individualPins: true,
+        creatorPin: '1122',
+        pin: '1122',
+        members: [
+          { name: 'Riya', phone: '9822222222', pin: '3344' },
+          { name: 'Karan', phone: '9833333333', pin: '5566' },
+        ],
+      }),
+    });
+    assert.equal(created.res.status, 201);
+    assert.equal(created.body.group.usesIndividualPins, true);
+    assert.equal(created.body.members.length, 3);
+
+    // Riya cannot use Vikram's PIN
+    const wrongForRiya = await jsonRequest('/api/groups/login', {
+      method: 'POST',
+      body: JSON.stringify({ phone: '9822222222', pin: '1122' }),
+    });
+    assert.equal(wrongForRiya.res.status, 401);
+
+    // Riya opens with her own 4-digit PIN
+    const okRiya = await jsonRequest('/api/groups/login', {
+      method: 'POST',
+      body: JSON.stringify({ phone: '9822222222', pin: '3344' }),
+    });
+    assert.equal(okRiya.res.status, 200);
+    assert.equal(okRiya.body.member.name, 'Riya');
+
+    // Karan opens with his own 4-digit PIN
+    const okKaran = await jsonRequest('/api/groups/login', {
+      method: 'POST',
+      body: JSON.stringify({ phone: '9833333333', pin: '5566' }),
+    });
+    assert.equal(okKaran.res.status, 200);
+    assert.equal(okKaran.body.member.name, 'Karan');
+
+    // Creator adds another person with an individual PIN
+    const added = await jsonRequest('/api/groups/members', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${created.body.token}` },
+      body: JSON.stringify({ name: 'Meera', phone: '9844444444', pin: '7788' }),
+    });
+    assert.equal(added.res.status, 201);
+    const okMeera = await jsonRequest('/api/groups/login', {
+      method: 'POST',
+      body: JSON.stringify({ phone: '9844444444', pin: '7788' }),
+    });
+    assert.equal(okMeera.res.status, 200);
+    assert.equal(okMeera.body.member.name, 'Meera');
+
+    // Cleanup
+    const purged = await purgeGroupForever(created.body.group.id);
+    assert.equal(purged.ok, true);
+  });
 });

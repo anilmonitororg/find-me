@@ -86,6 +86,8 @@ class FindMeApiService {
     required String pin,
     required List<MemberDraftInput> members,
     String title = '',
+    bool individualPins = false,
+    String? creatorPin,
   }) async {
     final res = await _client
         .post(
@@ -95,6 +97,9 @@ class FindMeApiService {
             'title': title.trim(),
             'creatorName': creatorName.trim(),
             'creatorPhone': creatorPhone.trim(),
+            'individualPins': individualPins,
+            if (creatorPin != null && creatorPin.trim().isNotEmpty)
+              'creatorPin': creatorPin.trim(),
             'pin': pin.trim(),
             'members': members.map((m) => m.toJson()).toList(),
           }),

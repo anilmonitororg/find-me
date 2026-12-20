@@ -51,7 +51,10 @@ class _HomeScreenState extends State<HomeScreen> {
   final _titleController = TextEditingController();
   final _creatorNameController = TextEditingController();
   final _creatorPhoneController = TextEditingController();
+  final _creatorPinController = TextEditingController();
   final _createPinController = TextEditingController();
+  bool _individualPins = false;
+  bool _creatorPinVisible = false;
   bool _createPinVisible = false;
   bool _creating = false;
   String? _createError;
@@ -67,6 +70,7 @@ class _HomeScreenState extends State<HomeScreen> {
     _titleController.dispose();
     _creatorNameController.dispose();
     _creatorPhoneController.dispose();
+    _creatorPinController.dispose();
     _createPinController.dispose();
     for (final row in _memberRows) {
       row.dispose();
@@ -202,7 +206,8 @@ class _HomeScreenState extends State<HomeScreen> {
 
     final creatorName = _creatorNameController.text.trim();
     final creatorPhone = _creatorPhoneController.text.replaceAll(RegExp(r'\D'), '');
-    final pin = _createPinController.text.replaceAll(RegExp(r'\D'), '');
+    final pin = (_individualPins ? _creatorPinController.text : _createPinController.text)
+        .replaceAll(RegExp(r'\D'), '');
 
     if (creatorName.isEmpty) {
       setState(() => _createError = 'Please enter the creator name.');
@@ -212,13 +217,24 @@ class _HomeScreenState extends State<HomeScreen> {
       setState(() => _createError = 'Please enter a valid 10-digit creator phone number.');
       return;
     }
+    if (!RegExp(r'^\d{4}$').hasMatch(pin)) {
+      setState(
+        () => _createError = _individualPins
+            ? 'Please enter a 4-digit PIN for the creator.'
+            : 'Please set a 4-digit numeric PIN.',
+      );
+      return;
+    }
 
     final drafts = <MemberDraftInput>[];
     for (var i = 0; i < _memberRows.length; i++) {
       final name = _memberRows[i].name.text.trim();
       final rawPhone = _memberRows[i].phone.text.trim();
       final phone = rawPhone.replaceAll(RegExp(r'\D'), '');
-      if (name.isEmpty && rawPhone.isEmpty) continue;
+      final rowPin = _memberRows[i].pin.text.replaceAll(RegExp(r'\D'), '');
+      if (name.isEmpty && rawPhone.isEmpty && (!_individualPins || rowPin.isEmpty)) {
+        continue;
+      }
       if (name.isEmpty) {
         setState(() => _createError = 'Please enter a name for Person #${i + 2}.');
         return;
@@ -227,15 +243,15 @@ class _HomeScreenState extends State<HomeScreen> {
         setState(() => _createError = 'Please enter a valid 10-digit phone number for $name.');
         return;
       }
-      drafts.add(MemberDraftInput(name: name, phone: phone));
+      if (_individualPins && !RegExp(r'^\d{4}$').hasMatch(rowPin)) {
+        setState(() => _createError = 'Please enter a 4-digit PIN for $name.');
+        return;
+      }
+      drafts.add(MemberDraftInput(name: name, phone: phone, pin: _individualPins ? rowPin : ''));
     }
 
     if (1 + drafts.length > HomeScreen.maxGroupPeople) {
       setState(() => _createError = 'A group can include up to 500 people maximum.');
-      return;
-    }
-    if (!RegExp(r'^\d{4}$').hasMatch(pin)) {
-      setState(() => _createError = 'Please set a 4-digit numeric PIN.');
       return;
     }
 
@@ -250,10 +266,13 @@ class _HomeScreenState extends State<HomeScreen> {
         creatorName: creatorName,
         creatorPhone: creatorPhone,
         pin: pin,
+        individualPins: _individualPins,
+        creatorPin: _individualPins ? pin : null,
         members: drafts,
       );
       if (!mounted) return;
       _createPinController.clear();
+      _creatorPinController.clear();
       widget.onSessionReady(session);
     } on ApiException catch (e) {
       if (!mounted) return;
@@ -799,6 +818,22 @@ class _HomeScreenState extends State<HomeScreen> {
                         hint: '10-digit phone number',
                       ),
                     ),
+                    if (_individualPins) ...[
+                      const SizedBox(height: 10),
+                      TextField(
+                        key: Key('member_pin_$index'),
+                        controller: row.pin,
+                        keyboardType: TextInputType.number,
+                        textInputAction: TextInputAction.next,
+                        maxLength: 4,
+                        inputFormatters: _pinFormatters,
+                        scrollPadding: const EdgeInsets.only(bottom: 110),
+                        decoration: _fieldDecoration(
+                          label: 'Person #${index + 2} 4-Digit PIN *',
+                          hint: 'e.g. 1234',
+                        ),
+                      ),
+                    ],
                   ],
                 ),
               ),
@@ -809,6 +844,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     if (_memberRows.length <= 1) {
                       row.name.clear();
                       row.phone.clear();
+                      row.pin.clear();
                     } else {
                       final removed = _memberRows.removeAt(index);
                       removed.dispose();
@@ -856,7 +892,44 @@ class _HomeScreenState extends State<HomeScreen> {
             icon: Icons.groups_outlined,
           ),
         ),
-        const SizedBox(height: 18),
+        const SizedBox(height: 12),
+        InkWell(
+          borderRadius: BorderRadius.circular(10),
+          onTap: () => setState(() {
+            _individualPins = !_individualPins;
+            _createError = null;
+          }),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+            decoration: BoxDecoration(
+              color: const Color(0xFFFAFAFA),
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: const Color(0xFFE2E8F0)),
+            ),
+            child: Row(
+              children: [
+                Checkbox(
+                  key: const Key('individual_pins_checkbox'),
+                  value: _individualPins,
+                  materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  visualDensity: VisualDensity.compact,
+                  onChanged: (val) => setState(() {
+                    _individualPins = val ?? false;
+                    _createError = null;
+                  }),
+                ),
+                const SizedBox(width: 6),
+                const Expanded(
+                  child: Text(
+                    'Set different 4-digit PIN for each person',
+                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 16),
         const Divider(height: 1, color: Color(0xFFE2E8F0)),
         const SizedBox(height: 14),
         const Text(
@@ -892,6 +965,27 @@ class _HomeScreenState extends State<HomeScreen> {
             hint: '10-digit mobile number',
           ),
         ),
+        if (_individualPins) ...[
+          const SizedBox(height: 10),
+          TextField(
+            key: const Key('creator_pin_field'),
+            controller: _creatorPinController,
+            keyboardType: TextInputType.number,
+            textInputAction: TextInputAction.next,
+            obscureText: !_creatorPinVisible,
+            maxLength: 4,
+            inputFormatters: _pinFormatters,
+            scrollPadding: const EdgeInsets.only(bottom: 110),
+            decoration: _fieldDecoration(
+              label: 'Creator 4-Digit PIN *',
+              hint: 'e.g. 4829',
+              suffix: IconButton(
+                onPressed: () => setState(() => _creatorPinVisible = !_creatorPinVisible),
+                icon: Icon(_creatorPinVisible ? Icons.visibility_off : Icons.visibility),
+              ),
+            ),
+          ),
+        ],
         const SizedBox(height: 18),
         const Divider(height: 1, color: Color(0xFFE2E8F0)),
         const SizedBox(height: 10),
@@ -927,26 +1021,28 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             ),
           ),
-        const SizedBox(height: 10),
-        TextField(
-          key: const Key('create_pin_field'),
-          controller: _createPinController,
-          keyboardType: TextInputType.number,
-          textInputAction: TextInputAction.done,
-          obscureText: !_createPinVisible,
-          maxLength: 4,
-          inputFormatters: _pinFormatters,
-          scrollPadding: const EdgeInsets.only(bottom: 110),
-          decoration: _fieldDecoration(
-            label: 'Set 4-Digit PIN *',
-            hint: 'e.g. 4829',
-            icon: Icons.lock_outline,
-            suffix: IconButton(
-              onPressed: () => setState(() => _createPinVisible = !_createPinVisible),
-              icon: Icon(_createPinVisible ? Icons.visibility_off : Icons.visibility),
+        if (!_individualPins) ...[
+          const SizedBox(height: 10),
+          TextField(
+            key: const Key('create_pin_field'),
+            controller: _createPinController,
+            keyboardType: TextInputType.number,
+            textInputAction: TextInputAction.done,
+            obscureText: !_createPinVisible,
+            maxLength: 4,
+            inputFormatters: _pinFormatters,
+            scrollPadding: const EdgeInsets.only(bottom: 110),
+            decoration: _fieldDecoration(
+              label: 'Set 4-Digit PIN *',
+              hint: 'e.g. 4829',
+              icon: Icons.lock_outline,
+              suffix: IconButton(
+                onPressed: () => setState(() => _createPinVisible = !_createPinVisible),
+                icon: Icon(_createPinVisible ? Icons.visibility_off : Icons.visibility),
+              ),
             ),
           ),
-        ),
+        ],
         if (_createError != null) ...[
           const SizedBox(height: 12),
           Container(
@@ -1041,9 +1137,11 @@ class _SegmentButton extends StatelessWidget {
 class _MemberRowControllers {
   final TextEditingController name = TextEditingController();
   final TextEditingController phone = TextEditingController();
+  final TextEditingController pin = TextEditingController();
 
   void dispose() {
     name.dispose();
     phone.dispose();
+    pin.dispose();
   }
 }

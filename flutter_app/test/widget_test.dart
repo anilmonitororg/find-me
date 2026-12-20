@@ -396,4 +396,105 @@ void main() {
       expect(createPin.controller?.text, '1234');
     },
   );
+
+  testWidgets(
+    'Per-person PIN checkbox reveals Creator and each member PIN field and submits individual PINs',
+    (WidgetTester tester) async {
+      Map<String, dynamic>? capturedPayload;
+      final mockClient = MockClient((request) async {
+        if (request.url.path == '/api/groups' && request.method == 'POST') {
+          capturedPayload = jsonDecode(request.body) as Map<String, dynamic>;
+          return http.Response(
+            jsonEncode({
+              'ok': true,
+              'token': 'ind-pin-token',
+              'group': {
+                'id': 'grp_ind',
+                'code': 'P2M-IND1',
+                'title': 'Custom PIN Team',
+                'meetingNote': '',
+                'pinLength': 4,
+                'usesIndividualPins': true,
+                'creatorName': 'Amit',
+                'creatorPhone': '9811111111',
+                'status': 'active',
+              },
+              'member': {
+                'id': 'm1',
+                'groupId': 'grp_ind',
+                'name': 'Amit',
+                'phone': '9811111111',
+                'isCreator': true,
+                'online': true,
+              },
+              'members': [
+                {
+                  'id': 'm1',
+                  'groupId': 'grp_ind',
+                  'name': 'Amit',
+                  'phone': '9811111111',
+                  'isCreator': true,
+                  'online': true,
+                },
+                {
+                  'id': 'm2',
+                  'groupId': 'grp_ind',
+                  'name': 'Priya',
+                  'phone': '9822222222',
+                  'isCreator': false,
+                  'online': false,
+                },
+              ],
+              'messages': const [],
+            }),
+            201,
+          );
+        }
+        return http.Response('{}', 404);
+      });
+
+      final api = FindMeApiService(baseUrl: 'http://localhost:3000', client: mockClient);
+
+      await tester.pumpWidget(
+        FindMeApp(apiService: api, skipBootRestore: true, enableRealtime: false),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Create'));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('creator_pin_field')), findsNothing);
+      expect(find.byKey(const Key('member_pin_0')), findsNothing);
+      expect(find.byKey(const Key('create_pin_field')), findsOneWidget);
+
+      await tester.ensureVisible(find.byKey(const Key('individual_pins_checkbox')));
+      await tester.tap(find.byKey(const Key('individual_pins_checkbox')));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('creator_pin_field')), findsOneWidget);
+      expect(find.byKey(const Key('member_pin_0')), findsOneWidget);
+      expect(find.byKey(const Key('create_pin_field')), findsNothing);
+
+      await tester.enterText(find.byKey(const Key('create_title_field')), 'Custom PIN Team');
+      await tester.enterText(find.byKey(const Key('creator_name_field')), 'Amit');
+      await tester.enterText(find.byKey(const Key('creator_phone_field')), '9811111111');
+      await tester.enterText(find.byKey(const Key('creator_pin_field')), '1122');
+
+      await tester.enterText(find.widgetWithText(TextField, 'Person #2 Name'), 'Priya');
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Person #2 Phone (10 Digits)'),
+        '9822222222',
+      );
+      await tester.enterText(find.byKey(const Key('member_pin_0')), '3344');
+
+      await tester.ensureVisible(find.byKey(const Key('create_submit_btn')));
+      await tester.tap(find.byKey(const Key('create_submit_btn')));
+      await tester.pumpAndSettle();
+
+      expect(capturedPayload?['individualPins'], true);
+      expect(capturedPayload?['creatorPin'], '1122');
+      expect((capturedPayload?['members'] as List).first['pin'], '3344');
+      expect(find.text('Custom PIN Team'), findsOneWidget);
+    },
+  );
 }

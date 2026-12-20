@@ -11,13 +11,14 @@ export async function POST(req: NextRequest) {
   if (!auth.ok) return auth.response;
 
   const { group, member } = auth.sessionData;
-  const body = (await req.json()) as { name?: string; phone?: string };
+  const body = (await req.json()) as { name?: string; phone?: string; pin?: string };
 
   const result = await addMemberToGroup({
     groupId: group.id,
     actorMemberId: member.id,
     name: body?.name,
     phone: body?.phone,
+    pin: body?.pin,
   });
 
   if (!result.ok) {

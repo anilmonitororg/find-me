@@ -4,6 +4,7 @@ export interface GroupInfo {
   title: string;
   meetingNote: string;
   pinLength: number;
+  usesIndividualPins?: boolean;
   creatorName: string;
   creatorPhone: string;
   status: 'active' | 'deleted';

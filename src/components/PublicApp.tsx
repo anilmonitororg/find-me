@@ -30,6 +30,7 @@ interface MemberDraftRow {
   uid: string;
   name: string;
   phone: string;
+  pin: string;
 }
 
 const MAX_GROUP_PEOPLE = 500;
@@ -46,6 +47,7 @@ function makeRow(): MemberDraftRow {
     uid: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
     name: '',
     phone: '',
+    pin: '',
   };
 }
 
@@ -81,6 +83,8 @@ export default function PublicApp() {
   const [creatorName, setCreatorName] = useState('');
   const [creatorPhone, setCreatorPhone] = useState('');
   const [memberRows, setMemberRows] = useState<MemberDraftRow[]>([makeRow()]);
+  const [individualPins, setIndividualPins] = useState(false);
+  const [creatorPin, setCreatorPin] = useState('');
   const [createPin, setCreatePin] = useState('');
   const [createPinVisible, setCreatePinVisible] = useState(false);
   const [creating, setCreating] = useState(false);
@@ -271,15 +275,29 @@ export default function PublicApp() {
     setTopNotice(null);
 
     const cleanedCreatorPhone = cleanPhoneInput(creatorPhone);
-    const cleanedPin = createPin.replace(/\D/g, '').slice(0, 4);
+    const cleanedSharedPin = createPin.replace(/\D/g, '').slice(0, 4);
+    const cleanedCreatorPin = individualPins
+      ? creatorPin.replace(/\D/g, '').slice(0, 4)
+      : cleanedSharedPin;
+
     if (!creatorName.trim() || !/^\d{10}$/.test(cleanedCreatorPhone)) {
       setCreateError('Please enter Creator Name and a valid 10-digit Creator Phone Number.');
       return;
     }
+    if (!/^\d{4}$/.test(cleanedCreatorPin)) {
+      setCreateError(
+        individualPins
+          ? 'Please enter a valid 4-digit PIN for Creator.'
+          : 'PIN must be 4 numeric digits.'
+      );
+      return;
+    }
+
     for (let i = 0; i < memberRows.length; i++) {
       const rowName = memberRows[i].name.trim();
       const rowPhone = cleanPhoneInput(memberRows[i].phone);
-      if (!rowName && !memberRows[i].phone.trim()) continue;
+      const rowPin = memberRows[i].pin.replace(/\D/g, '').slice(0, 4);
+      if (!rowName && !memberRows[i].phone.trim() && (!individualPins || !rowPin)) continue;
       if (!rowName) {
         setCreateError(`Please enter a name for Person #${i + 2}.`);
         return;
@@ -288,10 +306,10 @@ export default function PublicApp() {
         setCreateError(`Please enter a valid 10-digit phone number for ${rowName}.`);
         return;
       }
-    }
-    if (!/^\d{4}$/.test(cleanedPin)) {
-      setCreateError('PIN must be 4 numeric digits.');
-      return;
+      if (individualPins && !/^\d{4}$/.test(rowPin)) {
+        setCreateError(`Please enter a valid 4-digit PIN for ${rowName}.`);
+        return;
+      }
     }
 
     setCreating(true);
@@ -304,10 +322,13 @@ export default function PublicApp() {
           meetingNote: meetingNote.trim(),
           creatorName: creatorName.trim(),
           creatorPhone: cleanedCreatorPhone,
-          pin: cleanedPin,
+          individualPins,
+          creatorPin: individualPins ? cleanedCreatorPin : undefined,
+          pin: cleanedCreatorPin,
           members: memberRows.map((r) => ({
             name: r.name.trim(),
             phone: cleanPhoneInput(r.phone),
+            ...(individualPins ? { pin: r.pin.replace(/\D/g, '').slice(0, 4) } : {}),
           })),
         }),
       });
@@ -330,14 +351,16 @@ export default function PublicApp() {
         member: data.member,
         members: data.members,
         messages: data.messages,
-        createdPin: cleanedPin,
+        createdPin: cleanedCreatorPin,
       });
       setGroupTitle('');
       setMeetingNote('');
       setCreatorName('');
       setCreatorPhone('');
+      setCreatorPin('');
       setMemberRows([makeRow()]);
       setCreatePin('');
+      setIndividualPins(false);
     } catch {
       setCreateError('Network error while creating group. Please try again.');
     } finally {
@@ -812,6 +835,20 @@ export default function PublicApp() {
                       </div>
                     </div>
 
+                    {/* Per-person PIN Checkbox */}
+                    <label className="flex items-center gap-2.5 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs sm:text-sm font-semibold text-slate-800 cursor-pointer select-none">
+                      <input
+                        type="checkbox"
+                        checked={individualPins}
+                        onChange={(e) => {
+                          setIndividualPins(e.target.checked);
+                          setCreateError(null);
+                        }}
+                        className="h-4 w-4 rounded border-slate-300 text-teal-600 focus:ring-teal-500 cursor-pointer"
+                      />
+                      <span>Set different 4-digit PIN for each person</span>
+                    </label>
+
                     {/* Creator Block */}
                     <div className="rounded-2xl border border-amber-200 bg-amber-50/50 p-4 space-y-3">
                       <div className="flex items-center justify-between gap-2">
@@ -823,7 +860,11 @@ export default function PublicApp() {
                           Only creator can delete this chat
                         </span>
                       </div>
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div
+                        className={`grid grid-cols-1 ${
+                          individualPins ? 'sm:grid-cols-3' : 'sm:grid-cols-2'
+                        } gap-3`}
+                      >
                         <input
                           type="text"
                           required
@@ -844,6 +885,21 @@ export default function PublicApp() {
                           placeholder="Creator 10-digit phone *"
                           className="w-full rounded-xl border border-amber-200 bg-white px-3.5 py-3 text-base sm:text-sm font-mono text-slate-900 outline-none focus:border-teal-500"
                         />
+                        {individualPins && (
+                          <input
+                            type="tel"
+                            inputMode="numeric"
+                            pattern="\d{4}"
+                            maxLength={4}
+                            required
+                            value={creatorPin}
+                            onChange={(e) =>
+                              setCreatorPin(e.target.value.replace(/\D/g, '').slice(0, 4))
+                            }
+                            placeholder="Creator 4-digit PIN *"
+                            className="w-full rounded-xl border border-amber-200 bg-white px-3.5 py-3 text-base sm:text-sm font-mono tracking-[0.2em] text-slate-900 outline-none focus:border-teal-500"
+                          />
+                        )}
                       </div>
                     </div>
 
@@ -907,6 +963,24 @@ export default function PublicApp() {
                               placeholder="10-digit phone"
                               className="flex-1 min-w-0 rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-base sm:text-sm font-mono text-slate-900 outline-none focus:border-teal-500"
                             />
+                            {individualPins && (
+                              <input
+                                type="tel"
+                                inputMode="numeric"
+                                maxLength={4}
+                                value={row.pin}
+                                onChange={(e) => {
+                                  const cleanedPin = e.target.value.replace(/\D/g, '').slice(0, 4);
+                                  setMemberRows((prev) =>
+                                    prev.map((item) =>
+                                      item.uid === row.uid ? { ...item, pin: cleanedPin } : item
+                                    )
+                                  );
+                                }}
+                                placeholder="4-digit PIN *"
+                                className="w-full sm:w-28 rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-base sm:text-sm font-mono tracking-[0.15em] text-slate-900 outline-none focus:border-teal-500 shrink-0"
+                              />
+                            )}
                             <button
                               type="button"
                               onClick={() =>
@@ -926,46 +1000,48 @@ export default function PublicApp() {
                       </div>
                     </div>
 
-                    {/* 4-Digit Numeric PIN */}
-                    <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4 space-y-2">
-                      <div className="flex items-center justify-between">
-                        <label className="text-xs font-bold uppercase tracking-wider text-slate-700">
-                          Set Private 4-Digit PIN *
-                        </label>
-                        <span
-                          className={`text-[11px] font-mono font-bold ${
-                            /^\d{4}$/.test(createPin) ? 'text-emerald-600' : 'text-slate-400'
-                          }`}
-                        >
-                          {createPin.length}/4 digits
-                        </span>
+                    {/* Shared 4-Digit Numeric PIN (when per-person PIN is unchecked) */}
+                    {!individualPins && (
+                      <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4 space-y-2">
+                        <div className="flex items-center justify-between">
+                          <label className="text-xs font-bold uppercase tracking-wider text-slate-700">
+                            Set Private 4-Digit PIN *
+                          </label>
+                          <span
+                            className={`text-[11px] font-mono font-bold ${
+                              /^\d{4}$/.test(createPin) ? 'text-emerald-600' : 'text-slate-400'
+                            }`}
+                          >
+                            {createPin.length}/4 digits
+                          </span>
+                        </div>
+                        <div className="relative">
+                          <KeyRound className="h-4 w-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                          <input
+                            type={createPinVisible ? 'text' : 'password'}
+                            inputMode="numeric"
+                            pattern="\d{4}"
+                            maxLength={4}
+                            required={!individualPins}
+                            value={createPin}
+                            onChange={(e) => setCreatePin(e.target.value.replace(/\D/g, '').slice(0, 4))}
+                            placeholder="e.g. 4829"
+                            className="w-full rounded-xl border border-slate-300 bg-white pl-10 pr-12 py-3 text-base sm:text-sm font-mono tracking-[0.25em] text-slate-900 outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => setCreatePinVisible((v) => !v)}
+                            className="absolute right-3 top-1/2 -translate-y-1/2 p-1.5 text-slate-400 hover:text-slate-700 cursor-pointer"
+                            aria-label={createPinVisible ? 'Hide PIN' : 'Show PIN'}
+                          >
+                            {createPinVisible ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                          </button>
+                        </div>
+                        <p className="text-[11px] text-slate-500">
+                          Everyone added above can open this private chat from any phone using their own number + this exact PIN.
+                        </p>
                       </div>
-                      <div className="relative">
-                        <KeyRound className="h-4 w-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-                        <input
-                          type={createPinVisible ? 'text' : 'password'}
-                          inputMode="numeric"
-                          pattern="\d{4}"
-                          maxLength={4}
-                          required
-                          value={createPin}
-                          onChange={(e) => setCreatePin(e.target.value.replace(/\D/g, '').slice(0, 4))}
-                          placeholder="e.g. 4829"
-                          className="w-full rounded-xl border border-slate-300 bg-white pl-10 pr-12 py-3 text-base sm:text-sm font-mono tracking-[0.25em] text-slate-900 outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20"
-                        />
-                        <button
-                          type="button"
-                          onClick={() => setCreatePinVisible((v) => !v)}
-                          className="absolute right-3 top-1/2 -translate-y-1/2 p-1.5 text-slate-400 hover:text-slate-700 cursor-pointer"
-                          aria-label={createPinVisible ? 'Hide PIN' : 'Show PIN'}
-                        >
-                          {createPinVisible ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                        </button>
-                      </div>
-                      <p className="text-[11px] text-slate-500">
-                        Everyone added above can open this private chat from any phone using their own number + this exact PIN.
-                      </p>
-                    </div>
+                    )}
 
                     {createError && (
                       <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-semibold text-rose-700 flex items-center gap-2">

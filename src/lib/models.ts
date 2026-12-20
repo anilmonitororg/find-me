@@ -24,6 +24,7 @@ export interface SerializedGroup {
   title: string;
   meetingNote: string;
   pinLength: number;
+  usesIndividualPins: boolean;
   creatorName: string;
   creatorPhone: string;
   status: 'active' | 'deleted';
@@ -41,6 +42,7 @@ export interface SerializedMember {
   name: string;
   phone: string;
   phoneNorm: string;
+  pinHash?: string | null;
   isCreator: boolean;
   addedAt: number;
   lastSeenAt: number | null;
@@ -78,6 +80,7 @@ interface GroupDoc {
   meetingNote: string;
   pinHash: string;
   pinLength: number;
+  usesIndividualPins?: boolean;
   creatorName: string;
   creatorPhoneDisplay: string;
   creatorPhoneNorm: string;
@@ -96,6 +99,7 @@ interface MemberDoc {
   name: string;
   phoneDisplay: string;
   phoneNorm: string;
+  pinHash?: string | null;
   isCreator: boolean;
   addedAt: Date;
   lastSeenAt: Date | null;
@@ -136,6 +140,7 @@ const GroupSchema = new Schema<GroupDoc>(
     meetingNote: { type: String, default: '' },
     pinHash: { type: String, required: true },
     pinLength: { type: Number, required: true },
+    usesIndividualPins: { type: Boolean, default: false },
     creatorName: { type: String, required: true },
     creatorPhoneDisplay: { type: String, required: true },
     creatorPhoneNorm: { type: String, required: true },
@@ -153,6 +158,7 @@ const MemberSchema = new Schema<MemberDoc>({
   name: { type: String, required: true },
   phoneDisplay: { type: String, required: true },
   phoneNorm: { type: String, required: true, index: true },
+  pinHash: { type: String, default: null },
   isCreator: { type: Boolean, default: false },
   addedAt: { type: Date, default: () => new Date() },
   lastSeenAt: { type: Date, default: null },
@@ -214,6 +220,7 @@ export function serializeGroup(doc: GroupDoc): SerializedGroup {
     title: doc.title,
     meetingNote: doc.meetingNote || '',
     pinLength: doc.pinLength,
+    usesIndividualPins: Boolean(doc.usesIndividualPins),
     creatorName: doc.creatorName,
     creatorPhone: doc.creatorPhoneDisplay,
     status: doc.status,
@@ -399,16 +406,28 @@ export async function getGroupUpdatesAfter(input: {
 
 // ==================== GROUP & CHAT SERVICES ====================
 
+function verifyMemberPin(
+  pinStr: string,
+  member: Pick<MemberDoc, 'pinHash'> | undefined,
+  group: Pick<GroupDoc, 'pinHash'>
+): boolean {
+  const effectiveHash = member?.pinHash || group.pinHash;
+  return verifySecret(pinStr, effectiveHash);
+}
+
 export async function createGroupRecord(input: {
   title?: string;
   meetingNote?: string;
   pin?: string;
+  individualPins?: boolean;
+  creatorPin?: string;
   creatorName?: string;
   creatorPhone?: string;
-  members?: Array<{ name?: string; phone?: string }>;
+  members?: Array<{ name?: string; phone?: string; pin?: string }>;
 }) {
   await ensureSeedSettings();
 
+  const usesIndividualPins = Boolean(input.individualPins);
   const cleanCreatorName = cleanText(input.creatorName, 60);
   const cleanCreatorPhoneDisplay = formatDisplayPhone(input.creatorPhone);
   const creatorPhoneNorm = normalizePhone(input.creatorPhone);
@@ -424,16 +443,20 @@ export async function createGroupRecord(input: {
       message: 'Please enter a valid 10-digit phone number for the creator.',
     };
   }
-  if (!isValidPin(input.pin)) {
+
+  const creatorPinRaw = usesIndividualPins ? (input.creatorPin ?? input.pin) : input.pin;
+  if (!isValidPin(creatorPinRaw)) {
     return {
       ok: false as const,
       statusCode: 400,
       code: 'VALIDATION_ERROR',
-      message: 'PIN must be 4 numeric digits.',
+      message: usesIndividualPins
+        ? 'Please enter a 4-digit PIN for the creator.'
+        : 'PIN must be 4 numeric digits.',
     };
   }
 
-  const pinStr = String(input.pin).trim();
+  const creatorPinStr = String(creatorPinRaw).trim();
   const cleanTitle = cleanText(input.title, 80) || `${cleanCreatorName}'s Group`;
   const cleanNote = cleanText(input.meetingNote, 160);
 
@@ -443,12 +466,14 @@ export async function createGroupRecord(input: {
     phoneDisplay: string;
     phoneNorm: string;
     isCreator: boolean;
+    rawPin: string;
   }> = [
     {
       name: cleanCreatorName,
       phoneDisplay: cleanCreatorPhoneDisplay,
       phoneNorm: creatorPhoneNorm,
       isCreator: true,
+      rawPin: creatorPinStr,
     },
   ];
 
@@ -457,10 +482,11 @@ export async function createGroupRecord(input: {
     const row = extraMembers[i] || {};
     const mName = cleanText(row.name, 60);
     const mPhoneRaw = String(row.phone || '').trim();
-    if (!mName && !mPhoneRaw) continue;
+    const mPinRaw = String(row.pin || '').trim();
+    if (!mName && !mPhoneRaw && (!usesIndividualPins || !mPinRaw)) continue;
 
     if (!mName) {
-      return { ok: false as const, statusCode: 400, code: 'VALIDATION_ERROR', message: `Please enter a name for person #${i + 1}.` };
+      return { ok: false as const, statusCode: 400, code: 'VALIDATION_ERROR', message: `Please enter a name for person #${i + 2}.` };
     }
     const mPhoneNorm = normalizePhone(mPhoneRaw);
     if (!mPhoneNorm) {
@@ -470,6 +496,18 @@ export async function createGroupRecord(input: {
         code: 'VALIDATION_ERROR',
         message: `Please enter a valid 10-digit phone number for ${mName}.`,
       };
+    }
+    let effectivePin = creatorPinStr;
+    if (usesIndividualPins) {
+      if (!isValidPin(mPinRaw)) {
+        return {
+          ok: false as const,
+          statusCode: 400,
+          code: 'VALIDATION_ERROR',
+          message: `Please enter a 4-digit PIN for ${mName}.`,
+        };
+      }
+      effectivePin = mPinRaw;
     }
     if (seenPhones.has(mPhoneNorm)) {
       return {
@@ -493,6 +531,7 @@ export async function createGroupRecord(input: {
       phoneDisplay: formatDisplayPhone(mPhoneRaw),
       phoneNorm: mPhoneNorm,
       isCreator: false,
+      rawPin: effectivePin,
     });
   }
 
@@ -500,7 +539,7 @@ export async function createGroupRecord(input: {
   const activeMemberships = await MemberModel.find({
     phoneNorm: { $in: Array.from(seenPhones) },
   })
-    .select('groupId phoneDisplay')
+    .select('groupId phoneDisplay phoneNorm pinHash')
     .lean();
 
   if (activeMemberships.length > 0) {
@@ -513,9 +552,12 @@ export async function createGroupRecord(input: {
       .lean();
 
     const activeGroupMap = new Map(activeGroups.map((g) => [String(g._id), g]));
+    const targetPinByPhone = new Map(memberInputs.map((m) => [m.phoneNorm, m.rawPin]));
+
     for (const m of activeMemberships) {
       const grp = activeGroupMap.get(String(m.groupId));
-      if (grp && verifySecret(pinStr, grp.pinHash)) {
+      const targetPin = targetPinByPhone.get(m.phoneNorm);
+      if (grp && targetPin && verifyMemberPin(targetPin, m, grp)) {
         return {
           ok: false as const,
           statusCode: 409,
@@ -528,14 +570,15 @@ export async function createGroupRecord(input: {
 
   const now = new Date();
   const code = await generateUniqueCode();
-  const pinHash = hashSecret(pinStr);
+  const pinHash = hashSecret(creatorPinStr);
 
   const groupDoc = await GroupModel.create({
     code,
     title: cleanTitle,
     meetingNote: cleanNote,
     pinHash,
-    pinLength: pinStr.length,
+    pinLength: creatorPinStr.length,
+    usesIndividualPins,
     creatorName: cleanCreatorName,
     creatorPhoneDisplay: cleanCreatorPhoneDisplay,
     creatorPhoneNorm,
@@ -550,6 +593,7 @@ export async function createGroupRecord(input: {
       name: m.name,
       phoneDisplay: m.phoneDisplay,
       phoneNorm: m.phoneNorm,
+      pinHash: usesIndividualPins ? hashSecret(m.rawPin) : null,
       isCreator: m.isCreator,
       addedAt: now,
       lastSeenAt: m.isCreator ? now : null,
@@ -629,9 +673,14 @@ export async function authenticateMemberLogin(input: { phone?: string; pin?: str
     .sort({ createdAt: -1 })
     .lean();
 
+  const memberByGroupId = new Map(
+    memberEntries.map((m) => [String(m.groupId), m as MemberDoc])
+  );
+
   let matchedGroup: GroupDoc | null = null;
   for (const g of activeGroups) {
-    if (verifySecret(pinStr, g.pinHash)) {
+    const memberRef = memberByGroupId.get(String(g._id));
+    if (verifyMemberPin(pinStr, memberRef, g as GroupDoc)) {
       matchedGroup = g as GroupDoc;
       break;
     }
@@ -650,7 +699,8 @@ export async function authenticateMemberLogin(input: { phone?: string; pin?: str
 
       let matchedDeleted: GroupDoc | null = null;
       for (const dg of deletedCreatorGroups) {
-        if (verifySecret(pinStr, dg.pinHash)) {
+        const memberRef = memberByGroupId.get(String(dg._id));
+        if (verifyMemberPin(pinStr, memberRef, dg as GroupDoc)) {
           matchedDeleted = dg as GroupDoc;
           break;
         }
@@ -922,6 +972,7 @@ export async function addMemberToGroup(input: {
   actorMemberId: string;
   name?: string;
   phone?: string;
+  pin?: string;
 }) {
   await connectDB();
   const group = await GroupModel.findOne({ _id: input.groupId, status: 'active' }).lean();
@@ -945,6 +996,14 @@ export async function addMemberToGroup(input: {
     return { ok: false as const, statusCode: 400, message: 'Valid 10-digit phone number is required.' };
   }
 
+  let memberPinHash: string | null = null;
+  if (group.usesIndividualPins) {
+    if (!isValidPin(input.pin)) {
+      return { ok: false as const, statusCode: 400, message: 'Please enter a 4-digit PIN for this person.' };
+    }
+    memberPinHash = hashSecret(String(input.pin).trim());
+  }
+
   const currentCount = await MemberModel.countDocuments({ groupId: group._id });
   if (currentCount >= MAX_GROUP_MEMBERS) {
     return {
@@ -965,6 +1024,7 @@ export async function addMemberToGroup(input: {
     name: cleanName,
     phoneDisplay,
     phoneNorm,
+    pinHash: memberPinHash,
     isCreator: false,
     addedAt: now,
   });
@@ -1264,8 +1324,16 @@ export async function resetGroupPinByAdmin(groupId: string, newPin?: string) {
 
   await GroupModel.updateOne(
     { _id: group._id },
-    { $set: { pinHash: hashSecret(pinStr), pinLength: pinStr.length, updatedAt: now } }
+    {
+      $set: {
+        pinHash: hashSecret(pinStr),
+        pinLength: pinStr.length,
+        usesIndividualPins: false,
+        updatedAt: now,
+      },
+    }
   );
+  await MemberModel.updateMany({ groupId: group._id }, { $set: { pinHash: null } });
 
   const sysMsg = await MessageModel.create({
     groupId: group._id,
