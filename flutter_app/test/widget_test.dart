@@ -13,7 +13,7 @@ void main() {
   });
 
   test('defaultBaseUrl points to live Vercel site unless overridden', () {
-    expect(FindMeApiService.defaultBaseUrl(), 'https://find-me-red.vercel.app');
+    expect(FindMeApiService.defaultBaseUrl(), 'https://finddmenew.vercel.app');
   });
 
   testWidgets('Open Chat shows No record found suggestion and switches to Create', (

@@ -191,7 +191,7 @@ class _HomeScreenState extends State<HomeScreen> {
               keyboardType: TextInputType.url,
               decoration: const InputDecoration(
                 labelText: 'Backend URL',
-                hintText: 'https://find-me-red.vercel.app',
+                hintText: 'https://finddmenew.vercel.app',
                 border: OutlineInputBorder(),
               ),
             ),

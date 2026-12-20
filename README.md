@@ -1,6 +1,6 @@
 # FIND ME — Crowd & Phone-Free Zone Group Reconnect
 
-**Live Deployment:** [https://find-me-red.vercel.app](https://find-me-red.vercel.app)
+**Live Deployment:** [https://finddmenew.vercel.app](https://finddmenew.vercel.app)
 
 **FIND ME** is a responsive Next.js (TypeScript/TSX) + MongoDB + Socket.IO web application built for crowded events, festivals, stations, and venues where phones aren't allowed.
 
@@ -151,4 +151,4 @@ flutter pub get
 flutter run
 ```
 
-By default the Flutter app connects directly to **`https://find-me-red.vercel.app`** (configurable via `--dart-define=API_BASE_URL=...` or the in-app server icon).
+By default the Flutter app connects directly to **`https://finddmenew.vercel.app`** (configurable via `--dart-define=API_BASE_URL=...` or the in-app server icon).
