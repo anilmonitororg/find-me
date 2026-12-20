@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../models/chat_models.dart';
 import '../services/api_service.dart';
+import 'profile_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({
@@ -300,180 +301,10 @@ class _HomeScreenState extends State<HomeScreen> {
     await launchUrl(Uri(scheme: 'tel', path: cleaned));
   }
 
-  void _showProfileSheet() {
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      backgroundColor: Colors.white,
-      builder: (ctx) {
-        return SafeArea(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(
-                  children: [
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(12),
-                      child: Image.asset(
-                        'assets/images/logo.png',
-                        width: 44,
-                        height: 44,
-                        fit: BoxFit.contain,
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    const Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Pin2Meet Profile',
-                            style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
-                          ),
-                          Text(
-                            'No login required — enter 10-digit phone + 4-digit PIN',
-                            style: TextStyle(fontSize: 12, color: Color(0xFF64748B)),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 16),
-                _infoTile(
-                  icon: Icons.group_add_outlined,
-                  title: 'Make a Squad in Seconds',
-                  subtitle: 'Save up to 500 trip, mela, or event contacts with a 4-digit PIN.',
-                ),
-                const SizedBox(height: 10),
-                _infoTile(
-                  icon: Icons.phone_forwarded_outlined,
-                  title: 'Join From Any Phone',
-                  subtitle: 'Enter any saved 10-digit phone number + 4-digit PIN to call or chat.',
-                ),
-                const SizedBox(height: 10),
-                _infoTile(
-                  icon: Icons.restore_from_trash_outlined,
-                  title: '30-Day Creator Restore',
-                  subtitle: 'Creators can restore deleted chats for 30 days using their PIN.',
-                ),
-                const SizedBox(height: 12),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    ActionChip(
-                      avatar: const Icon(
-                        Icons.language_rounded,
-                        size: 16,
-                        color: Color(0xFF0F766E),
-                      ),
-                      label: const Text(
-                        'Website',
-                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
-                      ),
-                      visualDensity: VisualDensity.compact,
-                      backgroundColor: const Color(0xFFF0FDFA),
-                      side: const BorderSide(color: Color(0xFF99F6E4)),
-                      onPressed: () => _openExternalUrl(FindMeApiService.productionBaseUrl),
-                    ),
-                    ActionChip(
-                      avatar: const Icon(
-                        Icons.privacy_tip_outlined,
-                        size: 16,
-                        color: Color(0xFF0F766E),
-                      ),
-                      label: const Text(
-                        'Privacy Policy',
-                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
-                      ),
-                      visualDensity: VisualDensity.compact,
-                      backgroundColor: const Color(0xFFF0FDFA),
-                      side: const BorderSide(color: Color(0xFF99F6E4)),
-                      onPressed: () =>
-                          _openExternalUrl('${FindMeApiService.productionBaseUrl}/privacy'),
-                    ),
-                    ActionChip(
-                      avatar: const Icon(
-                        Icons.mail_outline_rounded,
-                        size: 16,
-                        color: Color(0xFF0F766E),
-                      ),
-                      label: const Text(
-                        'anilarangi6@gmail.com',
-                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
-                      ),
-                      visualDensity: VisualDensity.compact,
-                      backgroundColor: const Color(0xFFF8FAFC),
-                      side: const BorderSide(color: Color(0xFFE2E8F0)),
-                      onPressed: () => launchUrl(
-                        Uri(
-                          scheme: 'mailto',
-                          path: 'anilarangi6@gmail.com',
-                          queryParameters: {'subject': 'Pin2Meet App Support'},
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                FilledButton(
-                  onPressed: () => Navigator.of(ctx).pop(),
-                  child: const Text('Got It'),
-                ),
-              ],
-            ),
-          ),
-        );
-      },
-    );
-  }
-
-  Widget _infoTile({
-    required IconData icon,
-    required String title,
-    required String subtitle,
-  }) {
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: const Color(0xFFF8FAFC),
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
-      ),
-      child: Row(
-        children: [
-          Container(
-            height: 36,
-            width: 36,
-            decoration: BoxDecoration(
-              color: const Color(0xFFCCFBF1),
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: Icon(icon, color: const Color(0xFF0F766E), size: 20),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  subtitle,
-                  style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
-                ),
-              ],
-            ),
-          ),
-        ],
+  void _openProfilePage() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => const ProfileScreen(),
       ),
     );
   }
@@ -561,7 +392,7 @@ class _HomeScreenState extends State<HomeScreen> {
             IconButton(
               key: const Key('home_profile_btn'),
               tooltip: 'Profile & Guide',
-              onPressed: _showProfileSheet,
+              onPressed: _openProfilePage,
               icon: const Icon(
                 Icons.account_circle_outlined,
                 size: 27,

@@ -49,7 +49,13 @@ void main() {
     await tester.tap(find.byKey(const Key('home_profile_btn')));
     await tester.pumpAndSettle();
     expect(find.text('Pin2Meet Profile'), findsOneWidget);
-    await tester.tap(find.text('Got It'));
+    expect(find.text('About App'), findsOneWidget);
+    expect(find.text('How to Use (Easy Steps)'), findsOneWidget);
+    expect(find.text('Help'), findsOneWidget);
+    expect(find.byKey(const Key('profile_help_email')), findsOneWidget);
+    expect(find.text('anilarangi6@gmail.com'), findsOneWidget);
+    expect(find.byType(BottomSheet), findsNothing);
+    await tester.tap(find.byTooltip('Back'));
     await tester.pumpAndSettle();
 
     await tester.enterText(find.byKey(const Key('open_phone_field')), '9876543210');

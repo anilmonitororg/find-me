@@ -4,6 +4,7 @@ import 'package:socket_io_client/socket_io_client.dart' as io;
 import 'package:url_launcher/url_launcher.dart';
 import '../models/chat_models.dart';
 import '../services/api_service.dart';
+import 'profile_screen.dart';
 
 class ChatScreen extends StatefulWidget {
   const ChatScreen({
@@ -421,123 +422,21 @@ class _ChatScreenState extends State<ChatScreen> {
     );
   }
 
-  void _showMyProfileSheet() {
-    final me = widget.session.member;
-    final grp = widget.session.group;
+  void _openMyProfilePage() {
     final onlineCount = _members.where((m) => m.online).length;
-
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      backgroundColor: Colors.white,
-      builder: (ctx) {
-        return SafeArea(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(
-                  children: [
-                    CircleAvatar(
-                      radius: 24,
-                      backgroundColor: const Color(0xFF0D9488),
-                      foregroundColor: Colors.white,
-                      child: Text(
-                        me.name.isNotEmpty ? me.name[0].toUpperCase() : '?',
-                        style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            me.name,
-                            style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
-                          ),
-                          Text(
-                            '${me.phone} • ${me.isCreator ? "Group Creator" : "Team Member"}',
-                            style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 16),
-                Container(
-                  padding: const EdgeInsets.all(14),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFF8FAFC),
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: const Color(0xFFE2E8F0)),
-                  ),
-                  child: Column(
-                    children: [
-                      _profileRow('Group', grp.title),
-                      const Divider(height: 16),
-                      _profileRow('Group Code', grp.code),
-                      const Divider(height: 16),
-                      _profileRow('Active Now', '$onlineCount / ${_members.length} online'),
-                      const Divider(height: 16),
-                      _profileRow('PIN Length', '${grp.pinLength} digits'),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 14),
-                Row(
-                  children: [
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        onPressed: () {
-                          Navigator.of(ctx).pop();
-                          _socket?.emit('chat:leave');
-                          widget.onExit();
-                        },
-                        icon: const Icon(Icons.logout_rounded, size: 18),
-                        label: const Text('Exit Chat'),
-                      ),
-                    ),
-                    if (me.isCreator) ...[
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: FilledButton.icon(
-                          style: FilledButton.styleFrom(
-                            backgroundColor: const Color(0xFFE11D48),
-                          ),
-                          onPressed: () {
-                            Navigator.of(ctx).pop();
-                            _confirmDelete();
-                          },
-                          icon: const Icon(Icons.delete_outline, size: 18),
-                          label: const Text('Delete Chat'),
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-              ],
-            ),
-          ),
-        );
-      },
-    );
-  }
-
-  Widget _profileRow(String label, String value) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        Text(label, style: const TextStyle(fontSize: 12, color: Color(0xFF64748B))),
-        Text(
-          value,
-          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => ProfileScreen(
+          session: widget.session,
+          onlineCount: onlineCount,
+          memberCount: _members.length,
+          onExitChat: () {
+            _socket?.emit('chat:leave');
+            widget.onExit();
+          },
+          onDeleteChat: _confirmDelete,
         ),
-      ],
+      ),
     );
   }
 
@@ -666,7 +565,7 @@ class _ChatScreenState extends State<ChatScreen> {
           IconButton(
             key: const Key('chat_profile_btn'),
             tooltip: 'My Profile & Group',
-            onPressed: _showMyProfileSheet,
+            onPressed: _openMyProfilePage,
             icon: const Icon(
               Icons.account_circle_outlined,
               size: 25,
