@@ -207,11 +207,15 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Mela Group'), findsOneWidget);
-    expect(find.textContaining('1 / 2 Active'), findsOneWidget);
+    expect(find.textContaining('1 / 2'), findsOneWidget);
+    expect(find.textContaining('Active'), findsNothing);
+    expect(find.byTooltip('Delete Chat'), findsNothing);
     expect(find.text('2'), findsOneWidget);
     expect(find.text('Today'), findsOneWidget);
     expect(find.text('Where are you? 📍'), findsOneWidget);
     expect(find.byKey(const Key('chat_attach_photo_btn')), findsOneWidget);
+    final msgField = tester.widget<TextField>(find.byKey(const Key('chat_message_field')));
+    expect(msgField.maxLines, 1);
 
     // Entering 501 words disables Send and displays counter alert
     final tooLongText = List.filled(501, 'hello').join(' ');

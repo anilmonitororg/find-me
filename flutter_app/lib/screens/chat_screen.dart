@@ -687,6 +687,7 @@ class _ChatScreenState extends State<ChatScreen> {
         backgroundColor: Colors.white,
         surfaceTintColor: Colors.white,
         elevation: 0.5,
+        titleSpacing: 0,
         leading: IconButton(
           tooltip: 'Exit',
           onPressed: () {
@@ -701,12 +702,12 @@ class _ChatScreenState extends State<ChatScreen> {
               borderRadius: BorderRadius.circular(8),
               child: Image.asset(
                 'assets/images/logo.png',
-                width: 30,
-                height: 30,
+                width: 28,
+                height: 28,
                 fit: BoxFit.contain,
               ),
             ),
-            const SizedBox(width: 10),
+            const SizedBox(width: 8),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -732,7 +733,7 @@ class _ChatScreenState extends State<ChatScreen> {
                       const SizedBox(width: 5),
                       Flexible(
                         child: Text(
-                          '$onlineCount / ${_members.length} Active • ${_serverlessMode ? "Live Sync" : (_connected ? "Live" : "Syncing...")}',
+                          '$onlineCount / ${_members.length} • ${_serverlessMode ? "Live Sync" : (_connected ? "Live" : "Syncing...")}',
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             fontSize: 11.5,
@@ -753,6 +754,10 @@ class _ChatScreenState extends State<ChatScreen> {
         actions: [
           TextButton.icon(
             key: const Key('chat_people_btn'),
+            style: TextButton.styleFrom(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+              minimumSize: const Size(0, 36),
+            ),
             onPressed: _openContactsPage,
             icon: const Icon(Icons.people_outline, size: 18),
             label: Text('${_members.length}'),
@@ -763,16 +768,10 @@ class _ChatScreenState extends State<ChatScreen> {
             onPressed: _openMyProfilePage,
             icon: const Icon(
               Icons.account_circle_outlined,
-              size: 25,
+              size: 24,
               color: Color(0xFF0F766E),
             ),
           ),
-          if (widget.session.member.isCreator)
-            IconButton(
-              tooltip: 'Delete Chat',
-              onPressed: _deleting ? null : _confirmDelete,
-              icon: const Icon(Icons.delete_outline, color: Color(0xFFE11D48)),
-            ),
         ],
       ),
       body: Stack(
@@ -852,31 +851,30 @@ class _ChatScreenState extends State<ChatScreen> {
                 top: false,
                 child: Container(
                   color: Colors.white,
-                  padding: const EdgeInsets.fromLTRB(10, 6, 10, 10),
+                  padding: const EdgeInsets.fromLTRB(6, 6, 10, 8),
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
-                      if (_wordCount > 0)
+                      if (_wordCount > maxMessageWords)
                         Padding(
                           padding: const EdgeInsets.only(right: 6, bottom: 4),
                           child: Text(
                             '$_wordCount / $maxMessageWords words',
-                            style: TextStyle(
+                            style: const TextStyle(
                               fontSize: 11,
                               fontWeight: FontWeight.w600,
-                              color: _wordCount > maxMessageWords
-                                  ? const Color(0xFFE11D48)
-                                  : const Color(0xFF64748B),
+                              color: Color(0xFFE11D48),
                             ),
                           ),
                         ),
                       Row(
-                        crossAxisAlignment: CrossAxisAlignment.end,
+                        crossAxisAlignment: CrossAxisAlignment.center,
                         children: [
                           IconButton(
                             key: const Key('chat_attach_photo_btn'),
                             tooltip: 'Attach Photo',
+                            visualDensity: VisualDensity.compact,
                             onPressed: _uploadingPhoto ? null : _pickAndUploadPhoto,
                             icon: _uploadingPhoto
                                 ? const SizedBox(
@@ -886,6 +884,7 @@ class _ChatScreenState extends State<ChatScreen> {
                                   )
                                 : const Icon(
                                     Icons.attach_file_rounded,
+                                    size: 21,
                                     color: Color(0xFF475569),
                                   ),
                           ),
@@ -893,16 +892,17 @@ class _ChatScreenState extends State<ChatScreen> {
                             child: TextField(
                               key: const Key('chat_message_field'),
                               controller: _msgController,
-                              minLines: 1,
-                              maxLines: 5,
-                              keyboardType: TextInputType.multiline,
+                              maxLines: 1,
+                              textInputAction: TextInputAction.send,
+                              onSubmitted: (_) => _sendMessage(),
                               decoration: InputDecoration(
-                                hintText: 'Message (up to 500 words)...',
+                                hintText: 'Message ${widget.session.group.title}...',
+                                isDense: true,
                                 filled: true,
                                 fillColor: const Color(0xFFF8FAFC),
                                 contentPadding: const EdgeInsets.symmetric(
-                                  horizontal: 16,
-                                  vertical: 11,
+                                  horizontal: 14,
+                                  vertical: 10,
                                 ),
                                 border: OutlineInputBorder(
                                   borderRadius: BorderRadius.circular(24),
@@ -922,16 +922,16 @@ class _ChatScreenState extends State<ChatScreen> {
                               ),
                             ),
                           ),
-                          const SizedBox(width: 8),
+                          const SizedBox(width: 6),
                           IconButton.filled(
                             key: const Key('chat_send_btn'),
                             style: IconButton.styleFrom(
-                              padding: const EdgeInsets.all(12),
+                              padding: const EdgeInsets.all(10),
                             ),
                             onPressed: _wordCount > maxMessageWords
                                 ? null
                                 : () => _sendMessage(),
-                            icon: const Icon(Icons.send_rounded),
+                            icon: const Icon(Icons.send_rounded, size: 20),
                           ),
                         ],
                       ),
