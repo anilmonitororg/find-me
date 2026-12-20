@@ -604,7 +604,7 @@ class _HomeScreenState extends State<HomeScreen> {
           inputFormatters: _phoneFormatters,
           scrollPadding: const EdgeInsets.only(bottom: 110),
           decoration: _fieldDecoration(
-            label: 'Phone Number (10 Digits)',
+            label: 'Phone Number',
             hint: 'e.g. 9876543210',
             icon: Icons.phone_outlined,
           ),
@@ -784,63 +784,30 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Widget _buildMemberRowCard(int index) {
     final row = _memberRows[index];
+    final isLastRow = index == _memberRows.length - 1;
     return Padding(
       key: ObjectKey(row),
-      padding: const EdgeInsets.only(bottom: 12),
+      padding: EdgeInsets.only(bottom: isLastRow ? 4 : 0),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Expanded(
-                child: Column(
-                  children: [
-                    TextField(
-                      controller: row.name,
-                      textInputAction: TextInputAction.next,
-                      scrollPadding: const EdgeInsets.only(bottom: 110),
-                      decoration: _fieldDecoration(
-                        label: 'Person #${index + 2} Name',
-                        hint: 'Full name',
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    TextField(
-                      controller: row.phone,
-                      keyboardType: TextInputType.number,
-                      textInputAction: TextInputAction.next,
-                      maxLength: 10,
-                      inputFormatters: _phoneFormatters,
-                      scrollPadding: const EdgeInsets.only(bottom: 110),
-                      decoration: _fieldDecoration(
-                        label: 'Person #${index + 2} Phone (10 Digits)',
-                        hint: '10-digit phone number',
-                      ),
-                    ),
-                    if (_individualPins) ...[
-                      const SizedBox(height: 10),
-                      TextField(
-                        key: Key('member_pin_$index'),
-                        controller: row.pin,
-                        keyboardType: TextInputType.number,
-                        textInputAction: index == _memberRows.length - 1
-                            ? TextInputAction.done
-                            : TextInputAction.next,
-                        maxLength: 4,
-                        inputFormatters: _pinFormatters,
-                        scrollPadding: const EdgeInsets.only(bottom: 110),
-                        decoration: _fieldDecoration(
-                          label: 'Person #${index + 2} 4-Digit PIN *',
-                          hint: 'e.g. 1234',
-                        ),
-                      ),
-                    ],
-                  ],
+              Text(
+                'Person #${index + 2}',
+                style: const TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w700,
+                  color: Color(0xFF475569),
                 ),
               ),
               ExcludeFocus(
                 child: IconButton(
                   tooltip: 'Remove',
+                  visualDensity: VisualDensity.compact,
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
                   onPressed: () {
                     setState(() {
                       if (_memberRows.length <= 1) {
@@ -853,15 +820,57 @@ class _HomeScreenState extends State<HomeScreen> {
                       }
                     });
                   },
-                  icon: const Icon(Icons.delete_outline, color: Color(0xFF94A3B8)),
+                  icon: const Icon(Icons.delete_outline, size: 20, color: Color(0xFF94A3B8)),
                 ),
               ),
             ],
           ),
-          if (index < _memberRows.length - 1) ...[
-            const SizedBox(height: 12),
-            const Divider(height: 1, color: Color(0xFFF1F5F9)),
+          const SizedBox(height: 6),
+          TextField(
+            controller: row.name,
+            textInputAction: TextInputAction.next,
+            scrollPadding: const EdgeInsets.only(bottom: 110),
+            decoration: _fieldDecoration(
+              label: 'Person #${index + 2} Name',
+              hint: 'Full name',
+            ),
+          ),
+          const SizedBox(height: 10),
+          TextField(
+            controller: row.phone,
+            keyboardType: TextInputType.number,
+            textInputAction: (isLastRow && !_individualPins)
+                ? TextInputAction.done
+                : TextInputAction.next,
+            maxLength: 10,
+            inputFormatters: _phoneFormatters,
+            scrollPadding: const EdgeInsets.only(bottom: 110),
+            decoration: _fieldDecoration(
+              label: 'Person #${index + 2} Phone',
+              hint: 'Mobile number',
+            ),
+          ),
+          if (_individualPins) ...[
+            const SizedBox(height: 10),
+            TextField(
+              key: Key('member_pin_$index'),
+              controller: row.pin,
+              keyboardType: TextInputType.number,
+              textInputAction: isLastRow ? TextInputAction.done : TextInputAction.next,
+              maxLength: 4,
+              inputFormatters: _pinFormatters,
+              scrollPadding: const EdgeInsets.only(bottom: 110),
+              decoration: _fieldDecoration(
+                label: 'Person #${index + 2} 4-Digit PIN *',
+                hint: 'e.g. 1234',
+              ),
+            ),
           ],
+          if (!isLastRow)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 14),
+              child: Divider(height: 1, thickness: 1.2, color: Color(0xFFCBD5E1)),
+            ),
         ],
       ),
     );
@@ -934,66 +943,105 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ),
         ),
-        const SizedBox(height: 16),
-        const Divider(height: 1, color: Color(0xFFE2E8F0)),
         const SizedBox(height: 14),
-        const Text(
-          'Creator (You)',
-          style: TextStyle(
-            fontSize: 13,
-            fontWeight: FontWeight.w700,
-            color: Color(0xFF0F172A),
+        Container(
+          padding: const EdgeInsets.fromLTRB(12, 12, 12, 14),
+          decoration: BoxDecoration(
+            color: const Color(0xFFFFFBEB),
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: const Color(0xFFFDE68A)),
           ),
-        ),
-        const SizedBox(height: 10),
-        TextField(
-          key: const Key('creator_name_field'),
-          controller: _creatorNameController,
-          textInputAction: TextInputAction.next,
-          scrollPadding: const EdgeInsets.only(bottom: 110),
-          decoration: _fieldDecoration(
-            label: 'Creator Name *',
-            hint: 'Your full name',
-          ),
-        ),
-        const SizedBox(height: 10),
-        TextField(
-          key: const Key('creator_phone_field'),
-          controller: _creatorPhoneController,
-          keyboardType: TextInputType.number,
-          textInputAction: TextInputAction.next,
-          maxLength: 10,
-          inputFormatters: _phoneFormatters,
-          scrollPadding: const EdgeInsets.only(bottom: 110),
-          decoration: _fieldDecoration(
-            label: 'Creator Phone (10 Digits) *',
-            hint: '10-digit mobile number',
-          ),
-        ),
-        if (_individualPins) ...[
-          const SizedBox(height: 10),
-          TextField(
-            key: const Key('creator_pin_field'),
-            controller: _creatorPinController,
-            keyboardType: TextInputType.number,
-            textInputAction: TextInputAction.next,
-            obscureText: !_creatorPinVisible,
-            maxLength: 4,
-            inputFormatters: _pinFormatters,
-            scrollPadding: const EdgeInsets.only(bottom: 110),
-            decoration: _fieldDecoration(
-              label: 'Creator 4-Digit PIN *',
-              hint: 'e.g. 4829',
-              suffix: IconButton(
-                onPressed: () => setState(() => _creatorPinVisible = !_creatorPinVisible),
-                icon: Icon(_creatorPinVisible ? Icons.visibility_off : Icons.visibility),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Row(
+                children: [
+                  Icon(Icons.workspace_premium_outlined, size: 16, color: Color(0xFFB45309)),
+                  SizedBox(width: 6),
+                  Text(
+                    'Creator (You)',
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFF92400E),
+                    ),
+                  ),
+                ],
               ),
-            ),
+              const SizedBox(height: 12),
+              TextField(
+                key: const Key('creator_name_field'),
+                controller: _creatorNameController,
+                textInputAction: TextInputAction.next,
+                scrollPadding: const EdgeInsets.only(bottom: 110),
+                decoration: _fieldDecoration(
+                  label: 'Creator Name *',
+                  hint: 'Your full name',
+                  fillColor: Colors.white,
+                ),
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                key: const Key('creator_phone_field'),
+                controller: _creatorPhoneController,
+                keyboardType: TextInputType.number,
+                textInputAction: TextInputAction.next,
+                maxLength: 10,
+                inputFormatters: _phoneFormatters,
+                scrollPadding: const EdgeInsets.only(bottom: 110),
+                decoration: _fieldDecoration(
+                  label: 'Creator Phone *',
+                  hint: 'Mobile number',
+                  fillColor: Colors.white,
+                ),
+              ),
+              const SizedBox(height: 10),
+              if (!_individualPins)
+                TextField(
+                  key: const Key('create_pin_field'),
+                  controller: _createPinController,
+                  keyboardType: TextInputType.number,
+                  textInputAction: TextInputAction.next,
+                  obscureText: !_createPinVisible,
+                  maxLength: 4,
+                  inputFormatters: _pinFormatters,
+                  scrollPadding: const EdgeInsets.only(bottom: 110),
+                  decoration: _fieldDecoration(
+                    label: 'Set 4-Digit PIN *',
+                    hint: 'e.g. 4829',
+                    icon: Icons.lock_outline,
+                    fillColor: Colors.white,
+                    suffix: IconButton(
+                      onPressed: () => setState(() => _createPinVisible = !_createPinVisible),
+                      icon: Icon(_createPinVisible ? Icons.visibility_off : Icons.visibility),
+                    ),
+                  ),
+                )
+              else
+                TextField(
+                  key: const Key('creator_pin_field'),
+                  controller: _creatorPinController,
+                  keyboardType: TextInputType.number,
+                  textInputAction: TextInputAction.next,
+                  obscureText: !_creatorPinVisible,
+                  maxLength: 4,
+                  inputFormatters: _pinFormatters,
+                  scrollPadding: const EdgeInsets.only(bottom: 110),
+                  decoration: _fieldDecoration(
+                    label: 'Creator 4-Digit PIN *',
+                    hint: 'e.g. 4829',
+                    icon: Icons.lock_outline,
+                    fillColor: Colors.white,
+                    suffix: IconButton(
+                      onPressed: () => setState(() => _creatorPinVisible = !_creatorPinVisible),
+                      icon: Icon(_creatorPinVisible ? Icons.visibility_off : Icons.visibility),
+                    ),
+                  ),
+                ),
+            ],
           ),
-        ],
-        const SizedBox(height: 18),
-        const Divider(height: 1, color: Color(0xFFE2E8F0)),
-        const SizedBox(height: 10),
+        ),
+        const SizedBox(height: 14),
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
@@ -1029,28 +1077,6 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             ),
           ),
-        if (!_individualPins) ...[
-          const SizedBox(height: 10),
-          TextField(
-            key: const Key('create_pin_field'),
-            controller: _createPinController,
-            keyboardType: TextInputType.number,
-            textInputAction: TextInputAction.done,
-            obscureText: !_createPinVisible,
-            maxLength: 4,
-            inputFormatters: _pinFormatters,
-            scrollPadding: const EdgeInsets.only(bottom: 110),
-            decoration: _fieldDecoration(
-              label: 'Set 4-Digit PIN *',
-              hint: 'e.g. 4829',
-              icon: Icons.lock_outline,
-              suffix: IconButton(
-                onPressed: () => setState(() => _createPinVisible = !_createPinVisible),
-                icon: Icon(_createPinVisible ? Icons.visibility_off : Icons.visibility),
-              ),
-            ),
-          ),
-        ],
         if (_createError != null) ...[
           const SizedBox(height: 12),
           Container(

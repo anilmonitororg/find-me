@@ -671,7 +671,7 @@ export default function ChatRoom({ session, onExit, onCreateNewAfterDelete }: Ch
                     pattern="\d{10}"
                     maxLength={10}
                     required
-                    placeholder="10-digit phone number"
+                    placeholder="Phone number"
                     value={newMemberPhone}
                     onChange={(e) =>
                       setNewMemberPhone(e.target.value.replace(/\D/g, '').slice(0, 10))

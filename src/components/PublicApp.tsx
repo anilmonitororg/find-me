@@ -597,7 +597,7 @@ export default function PublicApp() {
                     <div>
                       <div className="flex items-center justify-between mb-1.5">
                         <label className="block text-xs font-bold uppercase tracking-wider text-slate-700">
-                          Your Phone Number (10 Digits)
+                          Your Phone Number
                         </label>
                         <span className="text-[11px] font-mono text-slate-400">
                           {joinPhone.length}/10 digits
@@ -614,7 +614,7 @@ export default function PublicApp() {
                           autoComplete="tel-national"
                           value={joinPhone}
                           onChange={(e) => setJoinPhone(cleanPhoneInput(e.target.value))}
-                          placeholder="10-digit phone number"
+                          placeholder="Phone number"
                           className="w-full rounded-xl border border-slate-300 bg-slate-50 pl-10 pr-4 py-3.5 text-base sm:text-sm font-mono text-slate-900 outline-none focus:bg-white focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20"
                         />
                       </div>
@@ -849,8 +849,8 @@ export default function PublicApp() {
                       <span>Set different 4-digit PIN for each person</span>
                     </label>
 
-                    {/* Creator Block */}
-                    <div className="rounded-2xl border border-amber-200 bg-amber-50/50 p-4 space-y-3">
+                    {/* Creator Block (soft yellow styling + PIN right below Phone) */}
+                    <div className="rounded-2xl border border-amber-200 bg-amber-50/60 p-4 space-y-3">
                       <div className="flex items-center justify-between gap-2">
                         <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-amber-900">
                           <Crown className="h-4 w-4 text-amber-600" />
@@ -860,11 +860,7 @@ export default function PublicApp() {
                           Only creator can delete this chat
                         </span>
                       </div>
-                      <div
-                        className={`grid grid-cols-1 ${
-                          individualPins ? 'sm:grid-cols-3' : 'sm:grid-cols-2'
-                        } gap-3`}
-                      >
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <input
                           type="text"
                           required
@@ -882,25 +878,68 @@ export default function PublicApp() {
                           required
                           value={creatorPhone}
                           onChange={(e) => setCreatorPhone(cleanPhoneInput(e.target.value))}
-                          placeholder="Creator 10-digit phone *"
+                          placeholder="Creator phone number *"
                           className="w-full rounded-xl border border-amber-200 bg-white px-3.5 py-3 text-base sm:text-sm font-mono text-slate-900 outline-none focus:border-teal-500"
                         />
-                        {individualPins && (
-                          <input
-                            type="tel"
-                            inputMode="numeric"
-                            pattern="\d{4}"
-                            maxLength={4}
-                            required
-                            value={creatorPin}
-                            onChange={(e) =>
-                              setCreatorPin(e.target.value.replace(/\D/g, '').slice(0, 4))
-                            }
-                            placeholder="Creator 4-digit PIN *"
-                            className="w-full rounded-xl border border-amber-200 bg-white px-3.5 py-3 text-base sm:text-sm font-mono tracking-[0.2em] text-slate-900 outline-none focus:border-teal-500"
-                          />
-                        )}
                       </div>
+
+                      {!individualPins ? (
+                        <div className="space-y-1.5 pt-1">
+                          <div className="flex items-center justify-between">
+                            <label className="text-xs font-bold uppercase tracking-wider text-amber-900">
+                              Set Private 4-Digit PIN *
+                            </label>
+                            <span
+                              className={`text-[11px] font-mono font-bold ${
+                                /^\d{4}$/.test(createPin) ? 'text-emerald-600' : 'text-amber-700/70'
+                              }`}
+                            >
+                              {createPin.length}/4 digits
+                            </span>
+                          </div>
+                          <div className="relative">
+                            <KeyRound className="h-4 w-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                            <input
+                              type={createPinVisible ? 'text' : 'password'}
+                              inputMode="numeric"
+                              pattern="\d{4}"
+                              maxLength={4}
+                              required={!individualPins}
+                              value={createPin}
+                              onChange={(e) =>
+                                setCreatePin(e.target.value.replace(/\D/g, '').slice(0, 4))
+                              }
+                              placeholder="Set 4-digit PIN (e.g. 4829) *"
+                              className="w-full rounded-xl border border-amber-200 bg-white pl-10 pr-12 py-3 text-base sm:text-sm font-mono tracking-[0.25em] text-slate-900 outline-none focus:border-teal-500"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => setCreatePinVisible((v) => !v)}
+                              className="absolute right-3 top-1/2 -translate-y-1/2 p-1.5 text-slate-400 hover:text-slate-700 cursor-pointer"
+                              aria-label={createPinVisible ? 'Hide PIN' : 'Show PIN'}
+                            >
+                              {createPinVisible ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                            </button>
+                          </div>
+                          <p className="text-[11px] text-amber-900/75">
+                            Everyone added below can open this private chat from any phone using their number + this PIN.
+                          </p>
+                        </div>
+                      ) : (
+                        <input
+                          type="tel"
+                          inputMode="numeric"
+                          pattern="\d{4}"
+                          maxLength={4}
+                          required
+                          value={creatorPin}
+                          onChange={(e) =>
+                            setCreatorPin(e.target.value.replace(/\D/g, '').slice(0, 4))
+                          }
+                          placeholder="Creator 4-digit PIN *"
+                          className="w-full rounded-xl border border-amber-200 bg-white px-3.5 py-3 text-base sm:text-sm font-mono tracking-[0.2em] text-slate-900 outline-none focus:border-teal-500"
+                        />
+                      )}
                     </div>
 
                     {/* Dynamic People List (up to 500 people total) */}
@@ -924,13 +963,13 @@ export default function PublicApp() {
                         </button>
                       </div>
 
-                      <div className="space-y-2 max-h-80 overflow-y-auto thin-scroll pr-1">
+                      <div className="divide-y divide-slate-200 max-h-80 overflow-y-auto thin-scroll rounded-xl border border-slate-200 bg-white">
                         {memberRows.map((row, idx) => (
                           <div
                             key={row.uid}
-                            className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 rounded-xl border border-slate-200 bg-slate-50/70 p-2.5"
+                            className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 p-3"
                           >
-                            <span className="text-[11px] font-mono font-bold text-slate-400 px-1 shrink-0">
+                            <span className="text-[11px] font-mono font-bold text-slate-500 px-1 shrink-0">
                               #{idx + 2}
                             </span>
                             <input
@@ -960,7 +999,7 @@ export default function PublicApp() {
                                   )
                                 );
                               }}
-                              placeholder="10-digit phone"
+                              placeholder="Phone number"
                               className="flex-1 min-w-0 rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-base sm:text-sm font-mono text-slate-900 outline-none focus:border-teal-500"
                             />
                             {individualPins && (
@@ -999,49 +1038,6 @@ export default function PublicApp() {
                         ))}
                       </div>
                     </div>
-
-                    {/* Shared 4-Digit Numeric PIN (when per-person PIN is unchecked) */}
-                    {!individualPins && (
-                      <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4 space-y-2">
-                        <div className="flex items-center justify-between">
-                          <label className="text-xs font-bold uppercase tracking-wider text-slate-700">
-                            Set Private 4-Digit PIN *
-                          </label>
-                          <span
-                            className={`text-[11px] font-mono font-bold ${
-                              /^\d{4}$/.test(createPin) ? 'text-emerald-600' : 'text-slate-400'
-                            }`}
-                          >
-                            {createPin.length}/4 digits
-                          </span>
-                        </div>
-                        <div className="relative">
-                          <KeyRound className="h-4 w-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-                          <input
-                            type={createPinVisible ? 'text' : 'password'}
-                            inputMode="numeric"
-                            pattern="\d{4}"
-                            maxLength={4}
-                            required={!individualPins}
-                            value={createPin}
-                            onChange={(e) => setCreatePin(e.target.value.replace(/\D/g, '').slice(0, 4))}
-                            placeholder="e.g. 4829"
-                            className="w-full rounded-xl border border-slate-300 bg-white pl-10 pr-12 py-3 text-base sm:text-sm font-mono tracking-[0.25em] text-slate-900 outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20"
-                          />
-                          <button
-                            type="button"
-                            onClick={() => setCreatePinVisible((v) => !v)}
-                            className="absolute right-3 top-1/2 -translate-y-1/2 p-1.5 text-slate-400 hover:text-slate-700 cursor-pointer"
-                            aria-label={createPinVisible ? 'Hide PIN' : 'Show PIN'}
-                          >
-                            {createPinVisible ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                          </button>
-                        </div>
-                        <p className="text-[11px] text-slate-500">
-                          Everyone added above can open this private chat from any phone using their own number + this exact PIN.
-                        </p>
-                      </div>
-                    )}
 
                     {createError && (
                       <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-semibold text-rose-700 flex items-center gap-2">

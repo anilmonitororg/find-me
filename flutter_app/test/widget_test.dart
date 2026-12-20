@@ -482,7 +482,7 @@ void main() {
 
       await tester.enterText(find.widgetWithText(TextField, 'Person #2 Name'), 'Priya');
       await tester.enterText(
-        find.widgetWithText(TextField, 'Person #2 Phone (10 Digits)'),
+        find.widgetWithText(TextField, 'Person #2 Phone'),
         '9822222222',
       );
       await tester.enterText(find.byKey(const Key('member_pin_0')), '3344');
@@ -513,6 +513,12 @@ void main() {
 
       await tester.tap(find.text('Create'));
       await tester.pumpAndSettle();
+
+      // Verify default shared PIN sits above People List (inside Creator box) and no "10 Digits" text in inputs
+      expect(find.textContaining('10 Digits'), findsNothing);
+      final pinTop = tester.getTopLeft(find.byKey(const Key('create_pin_field'))).dy;
+      final peopleHeaderTop = tester.getTopLeft(find.text('People List (2/500)')).dy;
+      expect(pinTop, lessThan(peopleHeaderTop));
 
       // Focus Creator Name
       await tester.tap(find.byKey(const Key('creator_name_field')));
