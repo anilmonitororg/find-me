@@ -22,8 +22,33 @@ import BrandLogo from './BrandLogo';
 import CreateGroupForm, { cleanPhoneInput } from './CreateGroupForm';
 import type { ChatSessionState, RestorableRecordInfo } from '@/types/findme';
 
+const FEATURE_HIGHLIGHTS = [
+  {
+    title: 'See Every Number & One-Tap Call',
+    description:
+      'Every group member can view all saved names, phone numbers, and call directly.',
+    iconBg: 'bg-teal-50 text-teal-700',
+    icon: Phone,
+  },
+  {
+    title: 'Instant Chat & Live Online Count',
+    description:
+      'See how many group members are logged in and active right now with instant messaging.',
+    iconBg: 'bg-emerald-50 text-emerald-700',
+    icon: MessageSquare,
+  },
+  {
+    title: 'Creator-Controlled Cleanup',
+    description:
+      'Once everyone meets up safely, only the creator can log in with their phone & delete the chat.',
+    iconBg: 'bg-amber-50 text-amber-700',
+    icon: Crown,
+  },
+] as const;
+
 export default function PublicApp() {
   const [activeTab, setActiveTab] = useState<'join' | 'create'>('join');
+  const [featureIndex, setFeatureIndex] = useState(0);
   const [session, setSession] = useState<ChatSessionState | null>(null);
   const [restoring, setRestoring] = useState(true);
   const [topNotice, setTopNotice] = useState<{ type: 'info' | 'warn'; text: string } | null>(null);
@@ -319,43 +344,82 @@ export default function PublicApp() {
               No account or registration required. Before entering a crowded mela, festival, station, or a venue where phones aren&apos;t allowed, save your group&apos;s names and 10-digit phone numbers (up to 500 people) with a simple <strong>4-digit PIN</strong>. Later, borrow any phone, open <strong>Pin2Meet</strong>, enter your phone number &amp; PIN, and instantly call or chat live with everyone.
             </p>
 
-            {/* Quick Feature Bullets */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-3 pt-1">
-              <div className="flex items-start gap-3 rounded-2xl bg-white/80 border border-slate-200/80 p-3.5 shadow-2xs">
-                <div className="h-9 w-9 rounded-xl bg-teal-50 text-teal-700 flex items-center justify-center shrink-0">
-                  <Phone className="h-4 w-4" />
-                </div>
-                <div>
-                  <h3 className="text-sm font-bold text-slate-900">See Every Number &amp; One-Tap Call</h3>
-                  <p className="text-xs text-slate-500 mt-0.5">
-                    Every group member can view all saved names, phone numbers, and call directly.
-                  </p>
-                </div>
-              </div>
+            {/* Phone View: Single Card with Next Button */}
+            <div className="lg:hidden pt-1">
+              {(() => {
+                const current = FEATURE_HIGHLIGHTS[featureIndex];
+                const Icon = current.icon;
+                return (
+                  <div className="rounded-2xl bg-white/90 border border-slate-200/80 p-4 shadow-2xs space-y-3">
+                    <div className="flex items-start gap-3">
+                      <div
+                        className={`h-9 w-9 rounded-xl ${current.iconBg} flex items-center justify-center shrink-0`}
+                      >
+                        <Icon className="h-4 w-4" />
+                      </div>
+                      <div className="min-w-0">
+                        <h3 className="text-sm font-bold text-slate-900">{current.title}</h3>
+                        <p className="text-xs text-slate-500 mt-0.5 leading-relaxed">
+                          {current.description}
+                        </p>
+                      </div>
+                    </div>
 
-              <div className="flex items-start gap-3 rounded-2xl bg-white/80 border border-slate-200/80 p-3.5 shadow-2xs">
-                <div className="h-9 w-9 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0">
-                  <MessageSquare className="h-4 w-4" />
-                </div>
-                <div>
-                  <h3 className="text-sm font-bold text-slate-900">Instant Chat &amp; Live Online Count</h3>
-                  <p className="text-xs text-slate-500 mt-0.5">
-                    See how many group members are logged in and active right now with instant messaging.
-                  </p>
-                </div>
-              </div>
+                    <div className="border-t border-slate-100 pt-2.5 flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-1.5">
+                        {FEATURE_HIGHLIGHTS.map((item, idx) => (
+                          <button
+                            key={item.title}
+                            type="button"
+                            aria-label={`View feature ${idx + 1}`}
+                            onClick={() => setFeatureIndex(idx)}
+                            className={`h-1.5 rounded-full transition-all cursor-pointer ${
+                              idx === featureIndex ? 'w-5 bg-teal-600' : 'w-1.5 bg-slate-300'
+                            }`}
+                          />
+                        ))}
+                        <span className="text-[11px] font-mono text-slate-400 ml-1.5">
+                          {featureIndex + 1}/{FEATURE_HIGHLIGHTS.length}
+                        </span>
+                      </div>
 
-              <div className="flex items-start gap-3 rounded-2xl bg-white/80 border border-slate-200/80 p-3.5 shadow-2xs">
-                <div className="h-9 w-9 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center shrink-0">
-                  <Crown className="h-4 w-4" />
-                </div>
-                <div>
-                  <h3 className="text-sm font-bold text-slate-900">Creator-Controlled Cleanup</h3>
-                  <p className="text-xs text-slate-500 mt-0.5">
-                    Once everyone meets up safely, only the creator can log in with their phone &amp; delete the chat.
-                  </p>
-                </div>
-              </div>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setFeatureIndex((prev) => (prev + 1) % FEATURE_HIGHLIGHTS.length)
+                        }
+                        className="inline-flex items-center gap-1 rounded-lg bg-teal-50 border border-teal-200 px-3 py-1.5 text-xs font-bold text-teal-800 hover:bg-teal-100 active:scale-[0.98] transition cursor-pointer"
+                      >
+                        <span>Next</span>
+                        <ArrowRight className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                );
+              })()}
+            </div>
+
+            {/* Desktop View: Side Column Feature Cards */}
+            <div className="hidden lg:grid lg:grid-cols-1 gap-3 pt-1">
+              {FEATURE_HIGHLIGHTS.map((item) => {
+                const Icon = item.icon;
+                return (
+                  <div
+                    key={item.title}
+                    className="flex items-start gap-3 rounded-2xl bg-white/80 border border-slate-200/80 p-3.5 shadow-2xs"
+                  >
+                    <div
+                      className={`h-9 w-9 rounded-xl ${item.iconBg} flex items-center justify-center shrink-0`}
+                    >
+                      <Icon className="h-4 w-4" />
+                    </div>
+                    <div>
+                      <h3 className="text-sm font-bold text-slate-900">{item.title}</h3>
+                      <p className="text-xs text-slate-500 mt-0.5">{item.description}</p>
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           </div>
 
