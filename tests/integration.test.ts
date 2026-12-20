@@ -701,7 +701,8 @@ describe('Pin2Meet End-to-End Integration (Next.js + MongoDB + Socket.IO)', () =
     assert.ok(aboutHtml.includes('What Is Pin2Meet?'));
     assert.ok(aboutHtml.includes('end-to-end encrypted'));
     assert.ok(aboutHtml.includes('https://play.google.com/store/apps/details?id=com.pin2meet.app'));
-    assert.ok(aboutHtml.includes('/images/google-play-badge.png'));
+    assert.ok(aboutHtml.includes('Get APP'));
+    assert.equal(aboutHtml.includes('/images/google-play-badge.png'), false);
     assert.ok(aboutHtml.includes('<footer class="hidden md:block'));
 
     const privacyRes = await fetch(`${baseUrl}/privacy`);

@@ -775,16 +775,19 @@ export const FOOTER_TEXT: Record<
     copyrightSuffix: string;
     about: string;
     privacy: string;
+    getApp: string;
   }
 > = {
   en: {
     copyrightSuffix: 'All rights reserved.',
     about: 'About',
     privacy: 'Privacy Policy',
+    getApp: 'Get APP',
   },
   hi: {
     copyrightSuffix: 'सर्वाधिकार सुरक्षित।',
     about: 'हमारे बारे में',
     privacy: 'प्राइवेसी पॉलिसी',
+    getApp: 'Get APP',
   },
 };
