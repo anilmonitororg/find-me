@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import BrandLogo from '@/components/BrandLogo';
+import SiteFooter from '@/components/SiteFooter';
 
 export const metadata: Metadata = {
   title: 'Privacy Policy',
@@ -331,14 +332,7 @@ export default function PrivacyPolicyPage() {
         </article>
       </main>
 
-      <footer className="border-t border-slate-200 bg-white py-5 px-4 sm:px-6 text-xs text-slate-500">
-        <div className="max-w-4xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
-          <p>© 2026 Pin2Meet • https://pin2meet.xpertbite.in</p>
-          <a href="mailto:anilarangi6@gmail.com" className="font-semibold text-teal-700 hover:underline">
-            anilarangi6@gmail.com
-          </a>
-        </div>
-      </footer>
+      <SiteFooter maxWidthClass="max-w-4xl" />
     </div>
   );
 }

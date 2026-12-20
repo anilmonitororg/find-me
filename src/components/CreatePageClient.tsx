@@ -7,6 +7,7 @@ import { KeyRound } from 'lucide-react';
 import BrandLogo from './BrandLogo';
 import ChatRoom from './ChatRoom';
 import CreateGroupForm from './CreateGroupForm';
+import SiteFooter from './SiteFooter';
 import type { ChatSessionState } from '@/types/findme';
 
 export default function CreatePageClient() {
@@ -65,28 +66,7 @@ export default function CreatePageClient() {
         </div>
       </main>
 
-      <footer className="border-t border-slate-200 bg-white/80 py-5 px-4 sm:px-6 text-xs text-slate-500">
-        <div className="max-w-4xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
-            <BrandLogo size={22} />
-            <p>© {new Date().getFullYear()} Pin2Meet. All rights reserved.</p>
-          </div>
-          <div className="flex flex-wrap items-center justify-center gap-4">
-            <Link href="/privacy" className="font-semibold text-slate-700 hover:text-teal-700">
-              Privacy Policy
-            </Link>
-            <span className="text-slate-600">
-              Help:{' '}
-              <a
-                href="mailto:anilarangi6@gmail.com"
-                className="font-semibold text-slate-700 hover:text-teal-700 underline underline-offset-2"
-              >
-                anilarangi6@gmail.com
-              </a>
-            </span>
-          </div>
-        </div>
-      </footer>
+      <SiteFooter maxWidthClass="max-w-4xl" />
     </div>
   );
 }

@@ -679,7 +679,7 @@ describe('Pin2Meet End-to-End Integration (Next.js + MongoDB + Socket.IO)', () =
     assert.equal(purged.ok, true);
   });
 
-  it('serves homepage and clean /create page without extra promo copy', async () => {
+  it('serves homepage, clean /create page, and bilingual /about page', async () => {
     const homeRes = await fetch(`${baseUrl}/`);
     assert.equal(homeRes.status, 200);
 
@@ -688,8 +688,15 @@ describe('Pin2Meet End-to-End Integration (Next.js + MongoDB + Socket.IO)', () =
     const createHtml = await createRes.text();
     assert.ok(createHtml.includes('Create Private Group'));
     assert.ok(createHtml.includes('href="/"'));
+    assert.ok(createHtml.includes('href="/about"'));
     assert.equal(createHtml.includes('Built for Crowded Events'), false);
     assert.equal(createHtml.includes('Super Admin Login'), false);
     assert.equal(createHtml.includes('Socket.IO'), false);
+
+    const aboutRes = await fetch(`${baseUrl}/about`);
+    assert.equal(aboutRes.status, 200);
+    const aboutHtml = await aboutRes.text();
+    assert.ok(aboutHtml.includes('About Pin2Meet'));
+    assert.ok(aboutHtml.includes('What Is Pin2Meet?'));
   });
 });

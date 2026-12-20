@@ -7,6 +7,7 @@ import {
   ArchiveRestore,
   ArrowRight,
   CheckCircle2,
+  ChevronDown,
   Crown,
   Eye,
   EyeOff,
@@ -20,35 +21,23 @@ import {
 import ChatRoom from './ChatRoom';
 import BrandLogo from './BrandLogo';
 import CreateGroupForm, { cleanPhoneInput } from './CreateGroupForm';
+import SiteFooter from './SiteFooter';
+import { HOME_TEXT, useAppLang } from '@/lib/i18n';
 import type { ChatSessionState, RestorableRecordInfo } from '@/types/findme';
 
-const FEATURE_HIGHLIGHTS = [
-  {
-    title: 'See Every Number & One-Tap Call',
-    description:
-      'Every group member can view all saved names, phone numbers, and call directly.',
-    iconBg: 'bg-teal-50 text-teal-700',
-    icon: Phone,
-  },
-  {
-    title: 'Instant Chat & Live Online Count',
-    description:
-      'See how many group members are logged in and active right now with instant messaging.',
-    iconBg: 'bg-emerald-50 text-emerald-700',
-    icon: MessageSquare,
-  },
-  {
-    title: 'Creator-Controlled Cleanup',
-    description:
-      'Once everyone meets up safely, only the creator can log in with their phone & delete the chat.',
-    iconBg: 'bg-amber-50 text-amber-700',
-    icon: Crown,
-  },
+const FEATURE_ICON_META = [
+  { iconBg: 'bg-teal-50 text-teal-700', icon: Phone },
+  { iconBg: 'bg-emerald-50 text-emerald-700', icon: MessageSquare },
+  { iconBg: 'bg-amber-50 text-amber-700', icon: Crown },
 ] as const;
 
 export default function PublicApp() {
+  const [lang] = useAppLang();
+  const t = HOME_TEXT[lang];
   const [activeTab, setActiveTab] = useState<'join' | 'create'>('join');
   const [featureIndex, setFeatureIndex] = useState(0);
+  const [useCaseIndex, setUseCaseIndex] = useState(0);
+  const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(null);
   const [session, setSession] = useState<ChatSessionState | null>(null);
   const [restoring, setRestoring] = useState(true);
   const [topNotice, setTopNotice] = useState<{ type: 'info' | 'warn'; text: string } | null>(null);
@@ -303,7 +292,7 @@ export default function PublicApp() {
             className="inline-flex items-center gap-1.5 rounded-xl bg-teal-600 px-3 sm:px-3.5 py-2 text-xs font-bold text-white shadow-xs hover:bg-teal-700 active:scale-[0.99] transition shrink-0 whitespace-nowrap"
           >
             <Plus className="h-3.5 w-3.5" />
-            <span>Create</span>
+            <span>{t.createBtn}</span>
           </Link>
         </div>
       </header>
@@ -336,13 +325,12 @@ export default function PublicApp() {
           {/* Compact Intro (stays top-left on desktop, concise above form on phones) */}
           <div className="lg:col-span-5 lg:col-start-1 lg:row-start-1 min-w-0 space-y-2 sm:space-y-3.5 order-1 lg:order-none">
             <h1 className="text-[22px] sm:text-3xl lg:text-4xl font-extrabold tracking-tight text-slate-900 leading-[1.2] sm:leading-[1.15]">
-              Lost in a crowd or without your phone?{' '}
-              <span className="text-teal-600">Find your people in seconds.</span>
+              {t.heroStart}{' '}
+              <span className="text-teal-600">{t.heroAccent}</span>
             </h1>
 
             <p className="text-[13px] sm:text-base text-slate-600 leading-relaxed">
-              No signup needed. Save up to 500 group phone numbers with a{' '}
-              <strong>4-digit PIN</strong>—then open{' '}
+              {t.heroIntroBeforeUrl}{' '}
               <a
                 href="https://pin2meet.xpertbite.in"
                 target="_blank"
@@ -351,7 +339,7 @@ export default function PublicApp() {
               >
                 pin2meet.xpertbite.in
               </a>{' '}
-              from any phone to call or chat live.
+              {t.heroIntroAfterUrl}
             </p>
           </div>
 
@@ -370,7 +358,7 @@ export default function PublicApp() {
                   }`}
                 >
                   <KeyRound className="h-4 w-4 shrink-0" />
-                  <span>Open My Chat</span>
+                  <span>{t.tabJoin}</span>
                 </button>
                 <button
                   type="button"
@@ -385,7 +373,7 @@ export default function PublicApp() {
                   }`}
                 >
                   <UserPlus className="h-4 w-4 shrink-0" />
-                  <span>Create Group</span>
+                  <span>{t.tabCreate}</span>
                 </button>
               </div>
 
@@ -394,10 +382,10 @@ export default function PublicApp() {
                 <div className="p-4 sm:p-7 space-y-4 sm:space-y-5">
                   <div>
                     <h2 className="text-lg sm:text-xl font-bold text-slate-900">
-                      Find Your Group &amp; Open Chat
+                      {t.joinTitle}
                     </h2>
                     <p className="text-xs sm:text-sm text-slate-500 mt-1">
-                      Enter your saved 10-digit phone number and 4-digit PIN.
+                      {t.joinSubtitle}
                     </p>
                   </div>
 
@@ -609,13 +597,14 @@ export default function PublicApp() {
           <div className="lg:col-span-5 lg:col-start-1 lg:row-start-2 min-w-0 order-2 lg:order-none">
             <div className="lg:hidden">
               {(() => {
-                const current = FEATURE_HIGHLIGHTS[featureIndex];
-                const Icon = current.icon;
+                const current = t.features[featureIndex];
+                const meta = FEATURE_ICON_META[featureIndex];
+                const Icon = meta.icon;
                 return (
                   <div className="rounded-2xl bg-white/95 border border-slate-200/80 p-3.5 shadow-2xs space-y-2.5">
                     <div className="flex items-start gap-3">
                       <div
-                        className={`h-9 w-9 rounded-xl ${current.iconBg} flex items-center justify-center shrink-0`}
+                        className={`h-9 w-9 rounded-xl ${meta.iconBg} flex items-center justify-center shrink-0`}
                       >
                         <Icon className="h-4 w-4" />
                       </div>
@@ -629,7 +618,7 @@ export default function PublicApp() {
 
                     <div className="border-t border-slate-100 pt-2.5 flex items-center justify-between gap-2">
                       <div className="flex items-center gap-1.5">
-                        {FEATURE_HIGHLIGHTS.map((item, idx) => (
+                        {t.features.map((item, idx) => (
                           <button
                             key={item.title}
                             type="button"
@@ -641,18 +630,18 @@ export default function PublicApp() {
                           />
                         ))}
                         <span className="text-[11px] font-mono text-slate-400 ml-1">
-                          {featureIndex + 1}/{FEATURE_HIGHLIGHTS.length}
+                          {featureIndex + 1}/{t.features.length}
                         </span>
                       </div>
 
                       <button
                         type="button"
                         onClick={() =>
-                          setFeatureIndex((prev) => (prev + 1) % FEATURE_HIGHLIGHTS.length)
+                          setFeatureIndex((prev) => (prev + 1) % t.features.length)
                         }
                         className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100 hover:text-teal-700 focus:outline-none active:scale-[0.98] transition cursor-pointer shrink-0"
                       >
-                        <span>Next</span>
+                        <span>{t.nextBtn}</span>
                         <ArrowRight className="h-3.5 w-3.5" />
                       </button>
                     </div>
@@ -662,15 +651,16 @@ export default function PublicApp() {
             </div>
 
             <div className="hidden lg:grid lg:grid-cols-1 gap-3">
-              {FEATURE_HIGHLIGHTS.map((item) => {
-                const Icon = item.icon;
+              {t.features.map((item, idx) => {
+                const meta = FEATURE_ICON_META[idx];
+                const Icon = meta.icon;
                 return (
                   <div
                     key={item.title}
                     className="flex items-start gap-3 rounded-2xl bg-white/80 border border-slate-200/80 p-3.5 shadow-2xs"
                   >
                     <div
-                      className={`h-9 w-9 rounded-xl ${item.iconBg} flex items-center justify-center shrink-0`}
+                      className={`h-9 w-9 rounded-xl ${meta.iconBg} flex items-center justify-center shrink-0`}
                     >
                       <Icon className="h-4 w-4" />
                     </div>
@@ -685,157 +675,152 @@ export default function PublicApp() {
           </div>
         </div>
 
-        {/* How It Works Guide Cards */}
+        {/* How Pin2Meet Works */}
         <section className="space-y-4 pt-2">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
-            <div>
-              <h2 className="text-lg sm:text-xl font-bold text-slate-900">How Pin2Meet Works</h2>
-              <p className="text-xs sm:text-sm text-slate-500">
-                Simple 3-step emergency reconnection for families, friends, and event groups.
-              </p>
-            </div>
+          <div>
+            <h2 className="text-lg sm:text-xl font-bold text-slate-900">{t.howTitle}</h2>
+            <p className="text-xs sm:text-sm text-slate-500 mt-0.5">{t.howSubtitle}</p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div className="rounded-2xl bg-white border border-slate-200 p-5 space-y-2 shadow-2xs">
-              <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-teal-600 text-xs font-extrabold text-white">
-                1
-              </span>
-              <h3 className="text-base font-bold text-slate-900">Save Your Group Online</h3>
-              <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-                Add the creator&apos;s name &amp; 10-digit phone plus up to 500 people in the list, and choose a 4-digit numeric PIN.
-              </p>
-            </div>
-
-            <div className="rounded-2xl bg-white border border-slate-200 p-5 space-y-2 shadow-2xs">
-              <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-teal-600 text-xs font-extrabold text-white">
-                2
-              </span>
-              <h3 className="text-base font-bold text-slate-900">Login From Any Phone</h3>
-              <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-                If you lose your group or couldn&apos;t carry your phone inside, open Pin2Meet on anyone&apos;s phone and enter any registered number + PIN.
-              </p>
-            </div>
-
-            <div className="rounded-2xl bg-white border border-slate-200 p-5 space-y-2 shadow-2xs">
-              <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-teal-600 text-xs font-extrabold text-white">
-                3
-              </span>
-              <h3 className="text-base font-bold text-slate-900">Call, Chat Live &amp; Clean Up</h3>
-              <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-                View everyone&apos;s numbers, call in one tap, see who&apos;s active, and chat instantaneously. Afterward, the creator can delete the chat anytime (restorable by creator for 30 days).
-              </p>
-            </div>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5 sm:gap-4">
+            {t.howSteps.map((step) => (
+              <div
+                key={step.step}
+                className="rounded-2xl bg-white border border-slate-200 p-4 sm:p-5 space-y-2.5 shadow-2xs"
+              >
+                <div className="flex items-center gap-2.5">
+                  <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-teal-600 text-xs font-extrabold text-white shrink-0">
+                    {step.step}
+                  </span>
+                  <h3 className="text-sm sm:text-base font-bold text-slate-900 leading-snug">
+                    {step.title}
+                  </h3>
+                </div>
+                <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">{step.summary}</p>
+                <ul className="space-y-1.5 pt-0.5 border-t border-slate-100 text-xs text-slate-600 leading-relaxed">
+                  {step.points.map((pt, idx) => (
+                    <li key={idx} className="flex items-start gap-2">
+                      <span className="mt-1.5 h-1.5 w-1.5 rounded-full bg-teal-500 shrink-0" />
+                      <span>{pt}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
           </div>
         </section>
 
-        {/* SEO Use-Cases & Function Coverage */}
-        <section className="space-y-4 pt-2">
+        {/* Built for Every Trip, Mela, Function & Crowd (Next switcher on phones, grid on md+) */}
+        <section className="space-y-3.5 pt-2">
           <div>
-            <h2 className="text-lg sm:text-xl font-bold text-slate-900">
-              Built for Every Trip, Mela, Function &amp; Crowd
-            </h2>
-            <p className="text-xs sm:text-sm text-slate-500">
-              Whether you search for Pin2Meet, PIN2meet, or Pin Two Meet — create an instant no-login squad in seconds.
-            </p>
+            <h2 className="text-lg sm:text-xl font-bold text-slate-900">{t.useCasesTitle}</h2>
+            <p className="text-xs sm:text-sm text-slate-500 mt-0.5">{t.useCasesSubtitle}</p>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
-            <div className="rounded-2xl bg-white border border-slate-200 p-4 space-y-1.5 shadow-2xs">
-              <h3 className="text-sm font-bold text-slate-900">Trips, Tours &amp; Yatra Group Tracker</h3>
-              <p className="text-xs text-slate-600 leading-relaxed">
-                Make a team for a trip, college tour, trek, or family yatra so nobody gets lost if a phone battery dies (lost phone reconnect).
-              </p>
-            </div>
-            <div className="rounded-2xl bg-white border border-slate-200 p-4 space-y-1.5 shadow-2xs">
-              <h3 className="text-sm font-bold text-slate-900">Crowd Group Finder &amp; Kumbh Mela</h3>
-              <p className="text-xs text-slate-600 leading-relaxed">
-                Kumbh Mela family reconnect &amp; festival crowd group finder: bheed ya mela me parivar se bichhadne par turant call aur chat karein.
-              </p>
-            </div>
-            <div className="rounded-2xl bg-white border border-slate-200 p-4 space-y-1.5 shadow-2xs">
-              <h3 className="text-sm font-bold text-slate-900">Wedding &amp; All Function Team App</h3>
-              <p className="text-xs text-slate-600 leading-relaxed">
-                Wedding, sangeet, corporate event ya kisi bhi function ke liye temporary group chat (no signup) — bas ek 4-digit PIN team chat banayein.
-              </p>
-            </div>
-            <div className="rounded-2xl bg-white border border-slate-200 p-4 space-y-1.5 shadow-2xs">
-              <h3 className="text-sm font-bold text-slate-900">No Phone Zone &amp; Locker Reconnect</h3>
-              <p className="text-xs text-slate-600 leading-relaxed">
-                Jahan phone allow nahi hota (temple, exam center, venue), wahan bahar kisi ke bhi phone par apna number + PIN dalkar group se milein.
-              </p>
-            </div>
+
+          {/* Mobile Single Card + Next Button */}
+          <div className="md:hidden">
+            {(() => {
+              const current = t.useCases[useCaseIndex];
+              return (
+                <div className="rounded-2xl bg-white border border-slate-200 p-4 shadow-2xs space-y-3">
+                  <div className="space-y-1.5">
+                    <h3 className="text-sm font-bold text-slate-900">{current.title}</h3>
+                    <p className="text-xs text-slate-600 leading-relaxed">{current.description}</p>
+                  </div>
+
+                  <div className="border-t border-slate-100 pt-2.5 flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-1.5">
+                      {t.useCases.map((item, idx) => (
+                        <button
+                          key={item.title}
+                          type="button"
+                          aria-label={`View use case ${idx + 1}`}
+                          onClick={() => setUseCaseIndex(idx)}
+                          className={`h-1.5 rounded-full transition-all cursor-pointer ${
+                            idx === useCaseIndex ? 'w-5 bg-teal-600' : 'w-1.5 bg-slate-300'
+                          }`}
+                        />
+                      ))}
+                      <span className="text-[11px] font-mono text-slate-400 ml-1">
+                        {useCaseIndex + 1}/{t.useCases.length}
+                      </span>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setUseCaseIndex((prev) => (prev + 1) % t.useCases.length)
+                      }
+                      className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100 hover:text-teal-700 focus:outline-none active:scale-[0.98] transition cursor-pointer shrink-0"
+                    >
+                      <span>{t.nextBtn}</span>
+                      <ArrowRight className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                </div>
+              );
+            })()}
+          </div>
+
+          {/* Tablet / Desktop Grid */}
+          <div className="hidden md:grid md:grid-cols-2 lg:grid-cols-4 gap-3.5">
+            {t.useCases.map((item) => (
+              <div
+                key={item.title}
+                className="rounded-2xl bg-white border border-slate-200 p-4 space-y-1.5 shadow-2xs"
+              >
+                <h3 className="text-sm font-bold text-slate-900">{item.title}</h3>
+                <p className="text-xs text-slate-600 leading-relaxed">{item.description}</p>
+              </div>
+            ))}
           </div>
         </section>
 
-        {/* Frequently Asked Questions */}
-        <section className="space-y-4 pt-2">
+        {/* Interactive Accordion FAQ */}
+        <section className="space-y-3.5 pt-2">
           <div>
-            <h2 className="text-lg sm:text-xl font-bold text-slate-900">
-              Frequently Asked Questions
-            </h2>
-            <p className="text-xs sm:text-sm text-slate-500">
-              Quick answers on how Pin2Meet works for trips, events, and crowds.
-            </p>
+            <h2 className="text-lg sm:text-xl font-bold text-slate-900">{t.faqTitle}</h2>
+            <p className="text-xs sm:text-sm text-slate-500 mt-0.5">{t.faqSubtitle}</p>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-            <div className="rounded-2xl bg-white border border-slate-200 p-4 space-y-1.5 shadow-2xs">
-              <h3 className="text-sm font-bold text-slate-900">
-                How does Pin2Meet work without signup?
-              </h3>
-              <p className="text-xs text-slate-600 leading-relaxed">
-                Save your group names and 10-digit phone numbers (up to 500 people) with a 4-digit PIN. Any added member can log in with their number and PIN on any phone.
-              </p>
-            </div>
-            <div className="rounded-2xl bg-white border border-slate-200 p-4 space-y-1.5 shadow-2xs">
-              <h3 className="text-sm font-bold text-slate-900">
-                What if I lose my group or don&apos;t have my phone?
-              </h3>
-              <p className="text-xs text-slate-600 leading-relaxed">
-                Open Pin2Meet on anyone&apos;s phone, enter your registered number and 4-digit PIN, and instantly see all member numbers, call buttons, and live group chat.
-              </p>
-            </div>
-            <div className="rounded-2xl bg-white border border-slate-200 p-4 space-y-1.5 shadow-2xs">
-              <h3 className="text-sm font-bold text-slate-900">
-                Can each member have their own 4-digit PIN?
-              </h3>
-              <p className="text-xs text-slate-600 leading-relaxed">
-                Yes. Tick the individual PIN checkbox while creating a group to give each person a unique 4-digit PIN, or keep one shared PIN for the whole group.
-              </p>
-            </div>
-            <div className="rounded-2xl bg-white border border-slate-200 p-4 space-y-1.5 shadow-2xs">
-              <h3 className="text-sm font-bold text-slate-900">
-                Who can delete or restore a group chat?
-              </h3>
-              <p className="text-xs text-slate-600 leading-relaxed">
-                Only the group creator can delete the chat or download the full transcript. If deleted, only the creator can restore it within 30 days.
-              </p>
-            </div>
+
+          <div className="space-y-2.5">
+            {t.faqs.map((faq, idx) => {
+              const isOpen = openFaqIndex === idx;
+              return (
+                <div
+                  key={faq.question}
+                  className="rounded-2xl bg-white border border-slate-200 shadow-2xs overflow-hidden"
+                >
+                  <button
+                    type="button"
+                    aria-expanded={isOpen}
+                    onClick={() => setOpenFaqIndex(isOpen ? null : idx)}
+                    className="w-full px-4 sm:px-5 py-3.5 sm:py-4 flex items-center justify-between gap-3 text-left hover:bg-slate-50/70 transition cursor-pointer"
+                  >
+                    <span className="text-sm sm:text-[15px] font-bold text-slate-900 leading-snug">
+                      {faq.question}
+                    </span>
+                    <ChevronDown
+                      className={`h-4 w-4 shrink-0 text-slate-500 transition-transform duration-200 ${
+                        isOpen ? 'rotate-180 text-teal-700' : ''
+                      }`}
+                    />
+                  </button>
+                  {isOpen && (
+                    <div className="px-4 sm:px-5 pb-4 pt-2 border-t border-slate-100 space-y-2 text-xs sm:text-sm text-slate-600 leading-relaxed">
+                      {faq.answer.map((para, pIdx) => (
+                        <p key={pIdx}>{para}</p>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
           </div>
         </section>
       </main>
 
-      <footer className="border-t border-slate-200 bg-white/80 py-5 px-4 sm:px-6 text-xs text-slate-500">
-        <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
-            <BrandLogo size={22} />
-            <p>© {new Date().getFullYear()} Pin2Meet. All rights reserved.</p>
-          </div>
-          <div className="flex flex-wrap items-center justify-center gap-4">
-            <Link href="/privacy" className="font-semibold text-slate-700 hover:text-teal-700">
-              Privacy Policy
-            </Link>
-            <span className="text-slate-600">
-              Help:{' '}
-              <a
-                href="mailto:anilarangi6@gmail.com"
-                className="font-semibold text-slate-700 hover:text-teal-700 underline underline-offset-2"
-              >
-                anilarangi6@gmail.com
-              </a>
-            </span>
-          </div>
-        </div>
-      </footer>
+      <SiteFooter maxWidthClass="max-w-6xl" />
     </div>
   );
 }
