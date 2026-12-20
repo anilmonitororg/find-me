@@ -1,4 +1,4 @@
-package com.findme.find_me_app
+package com.pin2meet.app
 
 import io.flutter.embedding.android.FlutterActivity
 

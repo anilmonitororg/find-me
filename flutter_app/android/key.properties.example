@@ -1,0 +1,5 @@
+# Copy this file to flutter_app/android/key.properties and fill in your keystore values (never commit key.properties or *.jks)
+storePassword=YOUR_STRONG_PASSWORD
+keyPassword=YOUR_STRONG_PASSWORD
+keyAlias=pin2meet
+storeFile=pin2meet-release.jks

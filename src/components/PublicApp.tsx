@@ -1073,14 +1073,25 @@ export default function PublicApp() {
       </main>
 
       <footer className="border-t border-slate-200 bg-white/80 py-5 px-4 sm:px-6 text-xs text-slate-500">
-        <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
+        <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <BrandLogo size={22} />
             <p>Pin2Meet — Real-time crowd coordination powered by Next.js, MongoDB &amp; Socket.IO</p>
           </div>
-          <Link href="/admin" className="font-semibold text-slate-700 hover:text-teal-700">
-            Super Admin Login →
-          </Link>
+          <div className="flex flex-wrap items-center justify-center gap-4">
+            <Link href="/privacy-policy" className="font-semibold text-slate-700 hover:text-teal-700">
+              Privacy Policy
+            </Link>
+            <a
+              href="mailto:anilarangi6@gmail.com"
+              className="font-semibold text-slate-700 hover:text-teal-700"
+            >
+              anilarangi6@gmail.com
+            </a>
+            <Link href="/admin" className="font-semibold text-slate-700 hover:text-teal-700">
+              Super Admin Login →
+            </Link>
+          </div>
         </div>
       </footer>
     </div>

@@ -312,7 +312,53 @@ class _HomeScreenState extends State<HomeScreen> {
                   title: '30-Day Creator Restore',
                   subtitle: 'Creators can restore deleted chats for 30 days using their PIN.',
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 10),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    ActionChip(
+                      avatar: const Icon(
+                        Icons.privacy_tip_outlined,
+                        size: 16,
+                        color: Color(0xFF0F766E),
+                      ),
+                      label: const Text(
+                        'Privacy Policy',
+                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                      ),
+                      visualDensity: VisualDensity.compact,
+                      backgroundColor: const Color(0xFFF0FDFA),
+                      side: const BorderSide(color: Color(0xFF99F6E4)),
+                      onPressed: () => launchUrl(
+                        Uri.parse('${FindMeApiService.productionBaseUrl}/privacy-policy'),
+                        mode: LaunchMode.externalApplication,
+                      ),
+                    ),
+                    ActionChip(
+                      avatar: const Icon(
+                        Icons.mail_outline_rounded,
+                        size: 16,
+                        color: Color(0xFF0F766E),
+                      ),
+                      label: const Text(
+                        'anilarangi6@gmail.com',
+                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                      ),
+                      visualDensity: VisualDensity.compact,
+                      backgroundColor: const Color(0xFFF8FAFC),
+                      side: const BorderSide(color: Color(0xFFE2E8F0)),
+                      onPressed: () => launchUrl(
+                        Uri(
+                          scheme: 'mailto',
+                          path: 'anilarangi6@gmail.com',
+                          queryParameters: {'subject': 'Pin2Meet App Support'},
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
                 FilledButton(
                   onPressed: () => Navigator.of(ctx).pop(),
                   child: const Text('Got It'),
