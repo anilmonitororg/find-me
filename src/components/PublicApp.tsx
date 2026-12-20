@@ -342,13 +342,21 @@ export default function PublicApp() {
 
             <p className="text-[13px] sm:text-base text-slate-600 leading-relaxed">
               No signup needed. Save up to 500 group phone numbers with a{' '}
-              <strong>4-digit PIN</strong>—then open <strong>Pin2Meet</strong> from any phone to
-              call or chat live.
+              <strong>4-digit PIN</strong>—then open{' '}
+              <a
+                href="https://pin2meet.xpertbite.in"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-bold text-teal-700 underline underline-offset-2 hover:text-teal-800 break-all"
+              >
+                Pin2Meet (pin2meet.xpertbite.in)
+              </a>{' '}
+              from any phone to call or chat live.
             </p>
           </div>
 
-          {/* Interactive Card: Directly reachable on all phones, right column on desktop */}
-          <div className="lg:col-span-7 lg:col-start-6 lg:row-start-1 lg:row-span-2 min-w-0 order-2 lg:order-none">
+          {/* Interactive Card: Right column on desktop, right below feature card on phones */}
+          <div className="lg:col-span-7 lg:col-start-6 lg:row-start-1 lg:row-span-2 min-w-0 order-3 lg:order-none">
             <div className="rounded-2xl sm:rounded-3xl bg-white border border-slate-200 shadow-lg sm:shadow-xl shadow-slate-200/50 overflow-hidden">
               {/* Segmented Tabs */}
               <div className="grid grid-cols-2 bg-slate-100 p-1.5 gap-1.5 border-b border-slate-200">
@@ -597,8 +605,8 @@ export default function PublicApp() {
             </div>
           </div>
 
-          {/* Feature Cards: Single Next-switcher card below form on phones; side column on desktop */}
-          <div className="lg:col-span-5 lg:col-start-1 lg:row-start-2 min-w-0 order-3 lg:order-none">
+          {/* Feature Cards: Single Next-switcher card above Open My Chat on phones; side column on desktop */}
+          <div className="lg:col-span-5 lg:col-start-1 lg:row-start-2 min-w-0 order-2 lg:order-none">
             <div className="lg:hidden">
               {(() => {
                 const current = FEATURE_HIGHLIGHTS[featureIndex];
