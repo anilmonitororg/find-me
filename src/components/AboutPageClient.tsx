@@ -155,7 +155,7 @@ export default function AboutPageClient() {
         </article>
       </main>
 
-      <SiteFooter maxWidthClass="max-w-4xl" />
+      <SiteFooter maxWidthClass="max-w-4xl" hideOnMobile />
     </div>
   );
 }

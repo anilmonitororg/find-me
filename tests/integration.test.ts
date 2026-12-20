@@ -689,6 +689,7 @@ describe('Pin2Meet End-to-End Integration (Next.js + MongoDB + Socket.IO)', () =
     assert.ok(createHtml.includes('Create Private Group'));
     assert.ok(createHtml.includes('href="/"'));
     assert.ok(createHtml.includes('href="/about"'));
+    assert.ok(createHtml.includes('<footer class="hidden md:block'));
     assert.equal(createHtml.includes('Built for Crowded Events'), false);
     assert.equal(createHtml.includes('Super Admin Login'), false);
     assert.equal(createHtml.includes('Socket.IO'), false);
@@ -701,12 +702,14 @@ describe('Pin2Meet End-to-End Integration (Next.js + MongoDB + Socket.IO)', () =
     assert.ok(aboutHtml.includes('end-to-end encrypted'));
     assert.ok(aboutHtml.includes('https://play.google.com/store/apps/details?id=com.pin2meet.app'));
     assert.ok(aboutHtml.includes('/images/google-play-badge.png'));
+    assert.ok(aboutHtml.includes('<footer class="hidden md:block'));
 
     const privacyRes = await fetch(`${baseUrl}/privacy`);
     assert.equal(privacyRes.status, 200);
     const privacyHtml = await privacyRes.text();
     assert.ok(privacyHtml.includes('Privacy Policy for Pin2Meet'));
     assert.ok(privacyHtml.includes('end-to-end encrypted'));
+    assert.ok(privacyHtml.includes('<footer class="hidden md:block'));
     assert.equal(privacyHtml.includes('Super Admin'), false);
     assert.equal(privacyHtml.includes('MongoDB'), false);
   });
