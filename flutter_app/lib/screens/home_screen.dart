@@ -331,7 +331,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       backgroundColor: const Color(0xFFF0FDFA),
                       side: const BorderSide(color: Color(0xFF99F6E4)),
                       onPressed: () => launchUrl(
-                        Uri.parse('${FindMeApiService.productionBaseUrl}/privacy-policy'),
+                        Uri.parse('${FindMeApiService.productionBaseUrl}/privacy'),
                         mode: LaunchMode.externalApplication,
                       ),
                     ),

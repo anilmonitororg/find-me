@@ -7,7 +7,7 @@ export const metadata: Metadata = {
   description:
     'Read the comprehensive Privacy Policy for Pin2Meet (pin2meet.xpertbite.in), including how group contact numbers, 4–6 digit PINs, real-time messages, 30-day creator restore, and data deletion are handled.',
   alternates: {
-    canonical: '/privacy-policy',
+    canonical: '/privacy',
   },
   robots: {
     index: true,

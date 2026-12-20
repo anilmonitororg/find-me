@@ -34,5 +34,5 @@ STORE & SUPPORT DETAILS
 Package ID: com.pin2meet.app
 Version: 1.0.0
 Website: https://pin2meet.xpertbite.in
-Privacy Policy: https://pin2meet.xpertbite.in/privacy-policy
+Privacy Policy: https://pin2meet.xpertbite.in/privacy
 Support Email: anilarangi6@gmail.com

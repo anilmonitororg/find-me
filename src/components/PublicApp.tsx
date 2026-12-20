@@ -1079,7 +1079,7 @@ export default function PublicApp() {
             <p>Pin2Meet — Real-time crowd coordination powered by Next.js, MongoDB &amp; Socket.IO</p>
           </div>
           <div className="flex flex-wrap items-center justify-center gap-4">
-            <Link href="/privacy-policy" className="font-semibold text-slate-700 hover:text-teal-700">
+            <Link href="/privacy" className="font-semibold text-slate-700 hover:text-teal-700">
               Privacy Policy
             </Link>
             <a

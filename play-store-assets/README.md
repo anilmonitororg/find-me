@@ -15,7 +15,7 @@ All official release assets for **Pin2Meet** (`https://pin2meet.xpertbite.in`):
 - **App Name:** `Pin2Meet`
 - **Package ID:** `com.pin2meet.app`
 - **Version:** `1.0.0` (Version Code `1`)
-- **Privacy Policy URL:** `https://pin2meet.xpertbite.in/privacy-policy`
+- **Privacy Policy URL:** `https://pin2meet.xpertbite.in/privacy`
 - **Website:** `https://pin2meet.xpertbite.in`
 - **Support Email:** `anilarangi6@gmail.com`
 
