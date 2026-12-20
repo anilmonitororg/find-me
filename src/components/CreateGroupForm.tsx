@@ -13,6 +13,7 @@ import {
   Trash2,
   Users,
 } from 'lucide-react';
+import { CREATE_FORM_TEXT, useAppLang } from '@/lib/i18n';
 import type { ChatSessionState } from '@/types/findme';
 
 interface MemberDraftRow {
@@ -49,6 +50,8 @@ export default function CreateGroupForm({
   initialCreatorPhone = '',
   onCreated,
 }: CreateGroupFormProps) {
+  const [lang] = useAppLang();
+  const ct = CREATE_FORM_TEXT[lang];
   const [groupTitle, setGroupTitle] = useState('');
   const [meetingNote, setMeetingNote] = useState('');
   const [creatorName, setCreatorName] = useState('');
@@ -174,7 +177,7 @@ export default function CreateGroupForm({
   return (
     <div className="p-4 sm:p-7 space-y-4 sm:space-y-5">
       <div className="flex items-center justify-between gap-2">
-        <h2 className="text-lg sm:text-xl font-bold text-slate-900">Create Private Group</h2>
+        <h2 className="text-lg sm:text-xl font-bold text-slate-900">{ct.heading}</h2>
         <span className="inline-flex items-center gap-1 rounded-full bg-teal-50 border border-teal-200 px-2.5 py-1 text-xs font-bold text-teal-800 shrink-0">
           <Users className="h-3.5 w-3.5" />
           {filledPeopleCount} / {MAX_GROUP_PEOPLE}
@@ -185,20 +188,22 @@ export default function CreateGroupForm({
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label className="block text-xs font-semibold text-slate-700 mb-1">
-              Group Name <span className="font-normal text-slate-400">(optional)</span>
+              {ct.groupNameLabel}{' '}
+              <span className="font-normal text-slate-400">{ct.optionalTag}</span>
             </label>
             <input
               type="text"
               maxLength={80}
               value={groupTitle}
               onChange={(e) => setGroupTitle(e.target.value)}
-              placeholder="e.g. Mela Group / Family"
+              placeholder={ct.groupNamePlaceholder}
               className="w-full rounded-xl border border-slate-300 bg-white [&:-webkit-autofill]:shadow-[inset_0_0_0_1000px_#ffffff] px-3.5 py-2.5 text-base sm:text-sm text-slate-900 placeholder:text-slate-400 outline-none focus:border-teal-600 focus:ring-2 focus:ring-teal-500/15"
             />
           </div>
           <div>
             <label className="block text-xs font-semibold text-slate-700 mb-1">
-              Meetup Spot <span className="font-normal text-slate-400">(optional)</span>
+              {ct.meetupLabel}{' '}
+              <span className="font-normal text-slate-400">{ct.optionalTag}</span>
             </label>
             <div className="relative">
               <MapPin className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
@@ -207,7 +212,7 @@ export default function CreateGroupForm({
                 maxLength={160}
                 value={meetingNote}
                 onChange={(e) => setMeetingNote(e.target.value)}
-                placeholder="e.g. Near Main Gate"
+                placeholder={ct.meetupPlaceholder}
                 className="w-full rounded-xl border border-slate-300 bg-white [&:-webkit-autofill]:shadow-[inset_0_0_0_1000px_#ffffff] pl-9 pr-3.5 py-2.5 text-base sm:text-sm text-slate-900 placeholder:text-slate-400 outline-none focus:border-teal-600 focus:ring-2 focus:ring-teal-500/15"
               />
             </div>
@@ -224,14 +229,14 @@ export default function CreateGroupForm({
             }}
             className="h-4 w-4 rounded border-slate-300 text-teal-600 focus:ring-teal-500 cursor-pointer"
           />
-          <span>Set different 4-digit PIN for each person</span>
+          <span>{ct.individualPinsLabel}</span>
         </label>
 
         {/* Creator Block */}
         <div className="rounded-2xl border border-amber-200/80 bg-amber-50/45 p-4 space-y-3">
           <div className="flex items-center gap-1.5 text-xs font-bold text-amber-900">
             <Crown className="h-4 w-4 text-amber-600" />
-            <span>Creator (You)</span>
+            <span>{ct.creatorLabel}</span>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             <input
@@ -240,7 +245,7 @@ export default function CreateGroupForm({
               maxLength={60}
               value={creatorName}
               onChange={(e) => setCreatorName(e.target.value)}
-              placeholder="Creator name *"
+              placeholder={ct.creatorNamePlaceholder}
               className="w-full rounded-xl border border-amber-200 bg-white [&:-webkit-autofill]:shadow-[inset_0_0_0_1000px_#ffffff] px-3.5 py-2.5 text-base sm:text-sm text-slate-900 placeholder:text-slate-400 outline-none focus:border-teal-600 focus:ring-2 focus:ring-teal-500/15"
             />
             <input
@@ -251,7 +256,7 @@ export default function CreateGroupForm({
               required
               value={creatorPhone}
               onChange={(e) => setCreatorPhone(cleanPhoneInput(e.target.value))}
-              placeholder="Creator phone number *"
+              placeholder={ct.creatorPhonePlaceholder}
               className="w-full rounded-xl border border-amber-200 bg-white [&:-webkit-autofill]:shadow-[inset_0_0_0_1000px_#ffffff] px-3.5 py-2.5 text-base sm:text-sm font-mono text-slate-900 placeholder:font-sans placeholder:text-slate-400 outline-none focus:border-teal-600 focus:ring-2 focus:ring-teal-500/15"
             />
           </div>
@@ -259,7 +264,9 @@ export default function CreateGroupForm({
           {!individualPins ? (
             <div className="space-y-1.5 pt-0.5">
               <div className="flex items-center justify-between">
-                <label className="text-xs font-semibold text-amber-900">4-Digit PIN *</label>
+                <label className="text-xs font-semibold text-amber-900">
+                  {ct.sharedPinLabel}
+                </label>
                 <span
                   className={`text-[11px] font-mono font-bold ${
                     /^\d{4}$/.test(createPin) ? 'text-emerald-600' : 'text-amber-700/70'
@@ -280,7 +287,7 @@ export default function CreateGroupForm({
                   onChange={(e) =>
                     setCreatePin(e.target.value.replace(/\D/g, '').slice(0, 4))
                   }
-                  placeholder="Enter 4-digit PIN"
+                  placeholder={ct.sharedPinPlaceholder}
                   className="w-full rounded-xl border border-amber-200 bg-white [&:-webkit-autofill]:shadow-[inset_0_0_0_1000px_#ffffff] pl-10 pr-11 py-2.5 text-base sm:text-sm font-mono tracking-[0.25em] placeholder:tracking-normal placeholder:font-sans placeholder:font-normal placeholder:text-slate-400 text-slate-900 outline-none focus:border-teal-600 focus:ring-2 focus:ring-teal-500/15"
                 />
                 <button
@@ -304,7 +311,7 @@ export default function CreateGroupForm({
               onChange={(e) =>
                 setCreatorPin(e.target.value.replace(/\D/g, '').slice(0, 4))
               }
-              placeholder="Creator 4-digit PIN *"
+              placeholder={ct.creatorPinPlaceholder}
               className="w-full rounded-xl border border-amber-200 bg-white [&:-webkit-autofill]:shadow-[inset_0_0_0_1000px_#ffffff] px-3.5 py-2.5 text-base sm:text-sm font-mono tracking-[0.2em] placeholder:tracking-normal placeholder:font-sans placeholder:font-normal placeholder:text-slate-400 text-slate-900 outline-none focus:border-teal-600 focus:ring-2 focus:ring-teal-500/15"
             />
           )}
@@ -314,7 +321,7 @@ export default function CreateGroupForm({
         <div className="space-y-2.5">
           <div className="flex items-center justify-between gap-2">
             <label className="text-xs font-semibold text-slate-700">
-              People List ({1 + memberRows.length}/{MAX_GROUP_PEOPLE})
+              {ct.peopleListLabel} ({1 + memberRows.length}/{MAX_GROUP_PEOPLE})
             </label>
             <button
               type="button"
@@ -327,7 +334,7 @@ export default function CreateGroupForm({
               className="inline-flex items-center gap-1 rounded-lg bg-teal-50 border border-teal-200 px-2.5 py-1.5 text-xs font-semibold text-teal-800 hover:bg-teal-100 disabled:opacity-50 transition cursor-pointer"
             >
               <Plus className="h-3.5 w-3.5" />
-              Add Person
+              {ct.addPersonBtn}
             </button>
           </div>
 
@@ -349,7 +356,7 @@ export default function CreateGroupForm({
                         : prev.filter((item) => item.uid !== row.uid)
                     )
                   }
-                  title="Remove person"
+                  title={ct.removePersonTitle}
                   className="order-2 ml-auto sm:order-last sm:ml-0 inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white p-2 text-slate-400 hover:text-rose-600 hover:border-rose-200 transition cursor-pointer shrink-0"
                 >
                   <Trash2 className="h-4 w-4" />
@@ -365,7 +372,7 @@ export default function CreateGroupForm({
                       )
                     )
                   }
-                  placeholder="Person name"
+                  placeholder={ct.personNamePlaceholder}
                   className="order-3 sm:order-2 basis-full sm:basis-auto sm:flex-1 min-w-0 rounded-xl border border-slate-300 bg-white [&:-webkit-autofill]:shadow-[inset_0_0_0_1000px_#ffffff] px-3 py-2.5 text-base sm:text-sm text-slate-900 placeholder:text-slate-400 outline-none focus:border-teal-600 focus:ring-2 focus:ring-teal-500/15"
                 />
                 <input
@@ -381,7 +388,7 @@ export default function CreateGroupForm({
                       )
                     );
                   }}
-                  placeholder="Phone number"
+                  placeholder={ct.personPhonePlaceholder}
                   className="order-4 sm:order-3 basis-full sm:basis-auto sm:flex-1 min-w-0 rounded-xl border border-slate-300 bg-white [&:-webkit-autofill]:shadow-[inset_0_0_0_1000px_#ffffff] px-3 py-2.5 text-base sm:text-sm font-mono text-slate-900 placeholder:font-sans placeholder:text-slate-400 outline-none focus:border-teal-600 focus:ring-2 focus:ring-teal-500/15"
                 />
                 {individualPins && (
@@ -398,7 +405,7 @@ export default function CreateGroupForm({
                         )
                       );
                     }}
-                    placeholder="4-digit PIN *"
+                    placeholder={ct.personPinPlaceholder}
                     className="order-5 sm:order-4 basis-full sm:basis-auto sm:w-28 rounded-xl border border-slate-300 bg-white [&:-webkit-autofill]:shadow-[inset_0_0_0_1000px_#ffffff] px-3 py-2.5 text-base sm:text-sm font-mono tracking-[0.15em] placeholder:tracking-normal placeholder:font-sans placeholder:font-normal placeholder:text-slate-400 text-slate-900 outline-none focus:border-teal-600 focus:ring-2 focus:ring-teal-500/15 shrink-0"
                   />
                 )}
@@ -419,7 +426,7 @@ export default function CreateGroupForm({
           disabled={creating}
           className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-teal-600 px-5 py-3.5 text-sm font-bold text-white shadow-sm hover:bg-teal-700 active:scale-[0.99] disabled:opacity-60 transition cursor-pointer"
         >
-          <span>{creating ? 'Creating...' : 'Create Group & Open Chat'}</span>
+          <span>{creating ? ct.creatingBtn : ct.submitBtn}</span>
           <ArrowRight className="h-4 w-4" />
         </button>
       </form>

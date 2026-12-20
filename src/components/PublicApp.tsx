@@ -16,6 +16,7 @@ import {
   MessageSquare,
   Phone,
   Plus,
+  ShieldCheck,
   UserPlus,
 } from 'lucide-react';
 import ChatRoom from './ChatRoom';
@@ -28,6 +29,7 @@ import type { ChatSessionState, RestorableRecordInfo } from '@/types/findme';
 const FEATURE_ICON_META = [
   { iconBg: 'bg-teal-50 text-teal-700', icon: Phone },
   { iconBg: 'bg-emerald-50 text-emerald-700', icon: MessageSquare },
+  { iconBg: 'bg-teal-50 text-teal-700', icon: ShieldCheck },
   { iconBg: 'bg-amber-50 text-amber-700', icon: Crown },
 ] as const;
 

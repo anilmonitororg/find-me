@@ -2,7 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { KeyRound, Plus } from 'lucide-react';
+import { ArrowLeft, KeyRound, Plus } from 'lucide-react';
 import BrandRefreshButton from './BrandRefreshButton';
 import GooglePlayBadge, { PLAY_STORE_APP_URL } from './GooglePlayBadge';
 import SiteFooter from './SiteFooter';
@@ -37,38 +37,51 @@ export default function AboutPageClient() {
         </div>
       </header>
 
-      <main className="flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-10">
+      <main className="flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 py-5 sm:py-9 space-y-5">
+        <div className="flex items-center justify-between gap-3">
+          <Link
+            href="/"
+            className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-slate-600 hover:text-teal-700 transition"
+          >
+            <ArrowLeft className="h-4 w-4" />
+            <span>{copy.backBtn}</span>
+          </Link>
+
+          <div
+            className="inline-flex items-center rounded-lg border border-slate-200 bg-slate-100 p-0.5 shrink-0"
+            role="group"
+            aria-label="Language switcher"
+          >
+            <button
+              type="button"
+              onClick={() => setLang('en')}
+              className={`rounded-md px-2.5 py-1 text-xs font-bold transition cursor-pointer ${
+                lang === 'en'
+                  ? 'bg-white text-teal-700 shadow-2xs'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              English
+            </button>
+            <button
+              type="button"
+              onClick={() => setLang('hi')}
+              className={`rounded-md px-2.5 py-1 text-xs font-bold transition cursor-pointer ${
+                lang === 'hi'
+                  ? 'bg-white text-teal-700 shadow-2xs'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              हिन्दी
+            </button>
+          </div>
+        </div>
+
         <article className="space-y-7">
-          <div className="border-b border-slate-200 pb-5 space-y-3">
-            <div className="flex items-center justify-between gap-3">
-              <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
-                {copy.pageTitle}
-              </h1>
-              <div className="inline-flex items-center rounded-lg border border-slate-200 bg-slate-100 p-0.5 shrink-0">
-                <button
-                  type="button"
-                  onClick={() => setLang('en')}
-                  className={`rounded-md px-2.5 py-1 text-xs font-bold transition cursor-pointer ${
-                    lang === 'en'
-                      ? 'bg-white text-teal-700 shadow-2xs'
-                      : 'text-slate-600 hover:text-slate-900'
-                  }`}
-                >
-                  English
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setLang('hi')}
-                  className={`rounded-md px-2.5 py-1 text-xs font-bold transition cursor-pointer ${
-                    lang === 'hi'
-                      ? 'bg-white text-teal-700 shadow-2xs'
-                      : 'text-slate-600 hover:text-slate-900'
-                  }`}
-                >
-                  हिन्दी
-                </button>
-              </div>
-            </div>
+          <div className="border-b border-slate-200 pb-4 space-y-2">
+            <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
+              {copy.pageTitle}
+            </h1>
             <p className="text-sm sm:text-base text-slate-600 leading-relaxed">{copy.subtitle}</p>
           </div>
 
@@ -107,7 +120,7 @@ export default function AboutPageClient() {
             <h2 className="text-base font-bold text-slate-900">{copy.contactTitle}</h2>
             <p className="text-slate-600">{copy.contactBody}</p>
             <p className="font-semibold">
-              Email:{' '}
+              {copy.emailLabel}:{' '}
               <a
                 href="mailto:anilarangi6@gmail.com"
                 className="text-teal-700 hover:underline"
@@ -116,7 +129,7 @@ export default function AboutPageClient() {
               </a>
             </p>
             <p className="font-semibold">
-              Website:{' '}
+              {copy.websiteLabel}:{' '}
               <a
                 href="https://pin2meet.xpertbite.in"
                 className="text-teal-700 hover:underline whitespace-nowrap"
@@ -125,7 +138,7 @@ export default function AboutPageClient() {
               </a>
             </p>
             <p className="font-semibold">
-              Android App:{' '}
+              {copy.appLabel}:{' '}
               <a
                 href={PLAY_STORE_APP_URL}
                 target="_blank"

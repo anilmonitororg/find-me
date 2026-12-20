@@ -8,10 +8,13 @@ import BrandRefreshButton from './BrandRefreshButton';
 import ChatRoom from './ChatRoom';
 import CreateGroupForm from './CreateGroupForm';
 import SiteFooter from './SiteFooter';
+import { CREATE_FORM_TEXT, useAppLang } from '@/lib/i18n';
 import type { ChatSessionState } from '@/types/findme';
 
 export default function CreatePageClient() {
   const router = useRouter();
+  const [lang] = useAppLang();
+  const ct = CREATE_FORM_TEXT[lang];
   const [session, setSession] = useState<ChatSessionState | null>(null);
 
   if (session) {
@@ -50,7 +53,7 @@ export default function CreatePageClient() {
             className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 sm:px-3.5 py-2 text-xs font-bold text-slate-700 hover:bg-slate-100 transition shrink-0 whitespace-nowrap"
           >
             <KeyRound className="h-3.5 w-3.5 text-teal-600" />
-            <span>Open Chat</span>
+            <span>{ct.openChatNav}</span>
           </Link>
         </div>
       </header>

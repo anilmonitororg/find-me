@@ -571,7 +571,7 @@ export default function ChatRoom({ session, onExit, onCreateNewAfterDelete }: Ch
         return;
       }
       setDeletedState({
-        message: 'You deleted this private chat. It is archived in the Bin — as the creator, you can restore it within 30 days using your phone and PIN.',
+        message: 'You deleted this private chat. As the creator, you can restore it within 30 days using your phone and PIN.',
       });
       setConfirmDeleteOpen(false);
       try {
@@ -603,7 +603,7 @@ export default function ChatRoom({ session, onExit, onCreateNewAfterDelete }: Ch
           <h2 className="text-xl font-bold text-slate-900">Chat Deleted</h2>
           <p className="mt-2 text-sm text-slate-600 leading-relaxed">{deletedState.message}</p>
           <p className="mt-3 text-xs text-slate-500">
-            This record is now archived in the Super Admin Bin. Logging in again with the previous phone numbers will show &ldquo;No record found&rdquo;.
+            Team members trying to open this chat will see your name and phone number during the 30-day restore window.
           </p>
           <div className="mt-6 flex flex-col sm:flex-row gap-3">
             <button
