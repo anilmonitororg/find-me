@@ -172,10 +172,10 @@ export default function CreateGroupForm({
   }
 
   return (
-    <div className="p-5 sm:p-7 space-y-5">
+    <div className="p-4 sm:p-7 space-y-4 sm:space-y-5">
       <div className="flex items-center justify-between gap-2">
-        <h2 className="text-xl font-bold text-slate-900">Create Private Group</h2>
-        <span className="inline-flex items-center gap-1 rounded-full bg-teal-50 border border-teal-200 px-2.5 py-1 text-xs font-bold text-teal-800">
+        <h2 className="text-lg sm:text-xl font-bold text-slate-900">Create Private Group</h2>
+        <span className="inline-flex items-center gap-1 rounded-full bg-teal-50 border border-teal-200 px-2.5 py-1 text-xs font-bold text-teal-800 shrink-0">
           <Users className="h-3.5 w-3.5" />
           {filledPeopleCount} / {MAX_GROUP_PEOPLE}
         </span>
@@ -337,11 +337,25 @@ export default function CreateGroupForm({
             {memberRows.map((row, idx) => (
               <div
                 key={row.uid}
-                className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 p-3"
+                className="flex flex-wrap sm:flex-nowrap items-center gap-2 p-2.5 sm:p-3"
               >
-                <span className="text-[11px] font-mono font-bold text-slate-500 px-1 shrink-0">
+                <span className="order-1 text-[11px] font-mono font-bold text-slate-500 px-1 shrink-0">
                   #{idx + 2}
                 </span>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setMemberRows((prev) =>
+                      prev.length <= 1
+                        ? [makeRow()]
+                        : prev.filter((item) => item.uid !== row.uid)
+                    )
+                  }
+                  title="Remove person"
+                  className="order-2 ml-auto sm:order-last sm:ml-0 inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white p-2 text-slate-400 hover:text-rose-600 hover:border-rose-200 transition cursor-pointer shrink-0"
+                >
+                  <Trash2 className="h-4 w-4" />
+                </button>
                 <input
                   type="text"
                   maxLength={60}
@@ -354,7 +368,7 @@ export default function CreateGroupForm({
                     )
                   }
                   placeholder="Person name"
-                  className="flex-1 min-w-0 rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-base sm:text-sm text-slate-900 outline-none focus:border-teal-500"
+                  className="order-3 sm:order-2 basis-full sm:basis-auto sm:flex-1 min-w-0 rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-base sm:text-sm text-slate-900 outline-none focus:border-teal-500"
                 />
                 <input
                   type="tel"
@@ -370,7 +384,7 @@ export default function CreateGroupForm({
                     );
                   }}
                   placeholder="Phone number"
-                  className="flex-1 min-w-0 rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-base sm:text-sm font-mono text-slate-900 outline-none focus:border-teal-500"
+                  className="order-4 sm:order-3 basis-full sm:basis-auto sm:flex-1 min-w-0 rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-base sm:text-sm font-mono text-slate-900 outline-none focus:border-teal-500"
                 />
                 {individualPins && (
                   <input
@@ -387,23 +401,9 @@ export default function CreateGroupForm({
                       );
                     }}
                     placeholder="4-digit PIN *"
-                    className="w-full sm:w-28 rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-base sm:text-sm font-mono tracking-[0.15em] text-slate-900 outline-none focus:border-teal-500 shrink-0"
+                    className="order-5 sm:order-4 basis-full sm:basis-auto sm:w-28 rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-base sm:text-sm font-mono tracking-[0.15em] text-slate-900 outline-none focus:border-teal-500 shrink-0"
                   />
                 )}
-                <button
-                  type="button"
-                  onClick={() =>
-                    setMemberRows((prev) =>
-                      prev.length <= 1
-                        ? [makeRow()]
-                        : prev.filter((item) => item.uid !== row.uid)
-                    )
-                  }
-                  title="Remove person"
-                  className="inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white p-2.5 text-slate-400 hover:text-rose-600 hover:border-rose-200 transition cursor-pointer shrink-0"
-                >
-                  <Trash2 className="h-4 w-4" />
-                </button>
               </div>
             ))}
           </div>

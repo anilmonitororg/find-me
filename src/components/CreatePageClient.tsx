@@ -41,17 +41,17 @@ export default function CreatePageClient() {
   return (
     <div className="min-h-[100dvh] flex flex-col bg-slate-50">
       <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/90 backdrop-blur-md">
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
-          <Link href="/" className="flex items-center gap-2.5">
-            <BrandLogo size={38} className="drop-shadow-xs" />
-            <span className="text-lg font-extrabold tracking-tight text-slate-900">
+        <div className="max-w-4xl mx-auto px-3.5 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-3">
+          <Link href="/" className="flex items-center gap-2 sm:gap-2.5 min-w-0">
+            <BrandLogo size={36} className="drop-shadow-xs shrink-0" />
+            <span className="text-base sm:text-lg font-extrabold tracking-tight text-slate-900 truncate">
               Pin2Meet
             </span>
           </Link>
 
           <Link
             href="/"
-            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 hover:bg-slate-100 transition"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 sm:px-3.5 py-2 text-xs font-bold text-slate-700 hover:bg-slate-100 transition shrink-0 whitespace-nowrap"
           >
             <KeyRound className="h-3.5 w-3.5 text-teal-600" />
             <span>Open Chat</span>
@@ -59,8 +59,8 @@ export default function CreatePageClient() {
         </div>
       </header>
 
-      <main className="flex-1 max-w-3xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
-        <div className="rounded-3xl bg-white border border-slate-200 shadow-sm overflow-hidden">
+      <main className="flex-1 max-w-3xl w-full mx-auto px-3.5 sm:px-6 py-4 sm:py-8">
+        <div className="rounded-2xl sm:rounded-3xl bg-white border border-slate-200 shadow-sm overflow-hidden">
           <CreateGroupForm onCreated={(newSession) => setSession(newSession)} />
         </div>
       </main>
