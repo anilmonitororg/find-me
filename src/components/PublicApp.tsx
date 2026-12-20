@@ -981,7 +981,45 @@ export default function PublicApp() {
               </span>
               <h3 className="text-base font-bold text-slate-900">Call, Chat Live &amp; Clean Up</h3>
               <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-                View everyone&apos;s numbers, call in one tap, see who&apos;s active, and chat instantaneously. Afterward, the creator can delete the chat anytime.
+                View everyone&apos;s numbers, call in one tap, see who&apos;s active, and chat instantaneously. Afterward, the creator can delete the chat anytime (restorable by creator for 30 days).
+              </p>
+            </div>
+          </div>
+        </section>
+
+        {/* SEO Use-Cases & Function Coverage */}
+        <section className="space-y-4 pt-2">
+          <div>
+            <h2 className="text-lg sm:text-xl font-bold text-slate-900">
+              Built for Every Trip, Mela, Function &amp; Crowd
+            </h2>
+            <p className="text-xs sm:text-sm text-slate-500">
+              Whether you search for Pin2Meet, PIN2meet, or Pin Two Meet — create an instant no-login squad in seconds.
+            </p>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+            <div className="rounded-2xl bg-white border border-slate-200 p-4 space-y-1.5 shadow-2xs">
+              <h3 className="text-sm font-bold text-slate-900">Trips, Tours &amp; Yatras</h3>
+              <p className="text-xs text-slate-600 leading-relaxed">
+                Make a team for a road trip, college tour, trek, or family pilgrimage so nobody gets stranded if a phone battery dies.
+              </p>
+            </div>
+            <div className="rounded-2xl bg-white border border-slate-200 p-4 space-y-1.5 shadow-2xs">
+              <h3 className="text-sm font-bold text-slate-900">Melas &amp; Big Festivals</h3>
+              <p className="text-xs text-slate-600 leading-relaxed">
+                Stay connected with elders and kids in crowded melas, fairs, concerts, or railway stations without installing heavy apps.
+              </p>
+            </div>
+            <div className="rounded-2xl bg-white border border-slate-200 p-4 space-y-1.5 shadow-2xs">
+              <h3 className="text-sm font-bold text-slate-900">Weddings &amp; All Functions</h3>
+              <p className="text-xs text-slate-600 leading-relaxed">
+                Coordinate wedding volunteers, event crews, and family teams with one shared 4–6 digit PIN and live chat.
+              </p>
+            </div>
+            <div className="rounded-2xl bg-white border border-slate-200 p-4 space-y-1.5 shadow-2xs">
+              <h3 className="text-sm font-bold text-slate-900">Phone-Free Zones &amp; Temples</h3>
+              <p className="text-xs text-slate-600 leading-relaxed">
+                Where phones must stay in lockers (temples, exams, venues), borrow any phone outside, enter your number + PIN, and meet right away.
               </p>
             </div>
           </div>

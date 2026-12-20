@@ -27,7 +27,6 @@ class FindMeApp extends StatefulWidget {
 
 class _FindMeAppState extends State<FindMeApp> {
   static const _tokenKey = 'findme_session_token';
-  static const _serverUrlKey = 'findme_server_url';
 
   late final FindMeApiService _api;
   ChatSession? _session;
@@ -48,11 +47,6 @@ class _FindMeAppState extends State<FindMeApp> {
   Future<void> _bootstrap() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      final savedUrl = prefs.getString(_serverUrlKey);
-      if (savedUrl != null && savedUrl.trim().isNotEmpty) {
-        _api.updateBaseUrl(savedUrl);
-      }
-
       final token = prefs.getString(_tokenKey);
       if (token != null && token.isNotEmpty) {
         final session = await _api.restoreSession(token);
@@ -96,14 +90,6 @@ class _FindMeAppState extends State<FindMeApp> {
     });
   }
 
-  Future<void> _onServerUrlChanged(String newUrl) async {
-    _api.updateBaseUrl(newUrl);
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setString(_serverUrlKey, _api.baseUrl);
-    } catch (_) {}
-  }
-
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
@@ -112,6 +98,7 @@ class _FindMeAppState extends State<FindMeApp> {
       theme: ThemeData(
         useMaterial3: true,
         colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF0D9488)),
+        scaffoldBackgroundColor: const Color(0xFFF1F5F9),
       ),
       home: _restoring
           ? Scaffold(
@@ -137,7 +124,6 @@ class _FindMeAppState extends State<FindMeApp> {
                   api: _api,
                   bannerNotice: _bannerNotice,
                   onSessionReady: _onSessionReady,
-                  onServerUrlChanged: _onServerUrlChanged,
                 ),
     );
   }

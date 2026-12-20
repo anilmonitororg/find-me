@@ -43,6 +43,14 @@ void main() {
 
     expect(find.text('Open Chat'), findsWidgets);
     expect(find.text('Create'), findsOneWidget);
+    expect(find.byIcon(Icons.dns_outlined), findsNothing);
+    expect(find.byKey(const Key('home_profile_btn')), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('home_profile_btn')));
+    await tester.pumpAndSettle();
+    expect(find.text('Pin2Meet Profile'), findsOneWidget);
+    await tester.tap(find.text('Got It'));
+    await tester.pumpAndSettle();
 
     await tester.enterText(find.byKey(const Key('open_phone_field')), '9876543210');
     await tester.enterText(find.byKey(const Key('open_pin_field')), '4829');
@@ -176,6 +184,11 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Meet near gate!'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('chat_profile_btn')));
+    await tester.pumpAndSettle();
+    expect(find.text('P2M-12AB'), findsOneWidget);
+    expect(find.text('9876543210 • Group Creator'), findsOneWidget);
   });
 
   testWidgets('Creator can restore a deleted chat within 30 days by found record name', (

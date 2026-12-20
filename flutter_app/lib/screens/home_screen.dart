@@ -9,13 +9,11 @@ class HomeScreen extends StatefulWidget {
     super.key,
     required this.api,
     required this.onSessionReady,
-    required this.onServerUrlChanged,
     this.bannerNotice,
   });
 
   final FindMeApiService api;
   final void Function(ChatSession session) onSessionReady;
-  final Future<void> Function(String newUrl) onServerUrlChanged;
   final String? bannerNotice;
 
   @override
@@ -67,6 +65,8 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Future<void> _handleOpenChat() async {
     if (_opening) return;
+    FocusScope.of(context).unfocus();
+
     final phone = _openPhoneController.text.trim();
     final pin = _openPinController.text.trim();
 
@@ -135,7 +135,7 @@ class _HomeScreenState extends State<HomeScreen> {
     } catch (_) {
       if (!mounted) return;
       setState(() {
-        _openError = 'Could not reach server (${widget.api.baseUrl}). Check internet or server URL.';
+        _openError = 'Connection issue. Please check your internet and try again.';
         _suggestCreate = false;
         _restoreToken = null;
         _restorableRecord = null;
@@ -180,6 +180,8 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Future<void> _handleCreateChat() async {
     if (_creating) return;
+    FocusScope.of(context).unfocus();
+
     final creatorName = _creatorNameController.text.trim();
     final creatorPhone = _creatorPhoneController.text.trim();
     final pin = _createPinController.text.trim();
@@ -222,7 +224,7 @@ class _HomeScreenState extends State<HomeScreen> {
     } catch (_) {
       if (!mounted) return;
       setState(
-        () => _createError = 'Could not reach server (${widget.api.baseUrl}). Check internet or server URL.',
+        () => _createError = 'Connection issue. Please check your internet and try again.',
       );
     } finally {
       if (mounted) setState(() => _creating = false);
@@ -249,158 +251,311 @@ class _HomeScreenState extends State<HomeScreen> {
     await launchUrl(Uri(scheme: 'tel', path: cleaned));
   }
 
-  Future<void> _showServerDialog() async {
-    final controller = TextEditingController(text: widget.api.baseUrl);
-    final saved = await showDialog<String>(
+  void _showProfileSheet() {
+    showModalBottomSheet<void>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Server URL'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              'Enter your deployed Vercel URL or local server address.',
-              style: TextStyle(fontSize: 13),
+      isScrollControlled: true,
+      showDragHandle: true,
+      backgroundColor: Colors.white,
+      builder: (ctx) {
+        return SafeArea(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(12),
+                      child: Image.asset(
+                        'assets/images/logo.png',
+                        width: 44,
+                        height: 44,
+                        fit: BoxFit.contain,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    const Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Pin2Meet Profile',
+                            style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
+                          ),
+                          Text(
+                            'No login required — enter phone + PIN anytime',
+                            style: TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                _infoTile(
+                  icon: Icons.group_add_outlined,
+                  title: 'Make a Squad in Seconds',
+                  subtitle: 'Save trip, mela, or event contacts with a 4–6 digit PIN.',
+                ),
+                const SizedBox(height: 10),
+                _infoTile(
+                  icon: Icons.phone_forwarded_outlined,
+                  title: 'Join From Any Phone',
+                  subtitle: 'Enter any saved phone number + PIN to call or chat live.',
+                ),
+                const SizedBox(height: 10),
+                _infoTile(
+                  icon: Icons.restore_from_trash_outlined,
+                  title: '30-Day Creator Restore',
+                  subtitle: 'Creators can restore deleted chats for 30 days using their PIN.',
+                ),
+                const SizedBox(height: 16),
+                FilledButton(
+                  onPressed: () => Navigator.of(ctx).pop(),
+                  child: const Text('Got It'),
+                ),
+              ],
             ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: controller,
-              keyboardType: TextInputType.url,
-              decoration: const InputDecoration(
-                labelText: 'Backend URL',
-                hintText: 'https://pin2meet.xpertbite.in',
-                border: OutlineInputBorder(),
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('Cancel'),
           ),
-          FilledButton(
-            onPressed: () => Navigator.of(ctx).pop(controller.text.trim()),
-            child: const Text('Save'),
+        );
+      },
+    );
+  }
+
+  Widget _infoTile({
+    required IconData icon,
+    required String title,
+    required String subtitle,
+  }) {
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF8FAFC),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: const Color(0xFFE2E8F0)),
+      ),
+      child: Row(
+        children: [
+          Container(
+            height: 36,
+            width: 36,
+            decoration: BoxDecoration(
+              color: const Color(0xFFCCFBF1),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Icon(icon, color: const Color(0xFF0F766E), size: 20),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  subtitle,
+                  style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                ),
+              ],
+            ),
           ),
         ],
       ),
     );
-    controller.dispose();
-    if (saved != null && saved.isNotEmpty) {
-      await widget.onServerUrlChanged(saved);
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Server updated to ${widget.api.baseUrl}')),
-        );
-      }
-    }
+  }
+
+  InputDecoration _fieldDecoration({
+    required String label,
+    String? hint,
+    IconData? icon,
+    Widget? suffix,
+  }) {
+    return InputDecoration(
+      labelText: label,
+      hintText: hint,
+      counterText: '',
+      filled: true,
+      fillColor: const Color(0xFFF8FAFC),
+      prefixIcon: icon != null ? Icon(icon, size: 20) : null,
+      suffixIcon: suffix,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: const BorderSide(color: Color(0xFFCBD5E1)),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: const BorderSide(color: Color(0xFF0D9488), width: 1.6),
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: const Color(0xFFF4F7F8),
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        surfaceTintColor: Colors.white,
-        elevation: 0.5,
-        title: Row(
-          children: [
-            ClipRRect(
-              borderRadius: BorderRadius.circular(9),
-              child: Image.asset(
-                'assets/images/logo.png',
-                width: 34,
-                height: 34,
-                fit: BoxFit.contain,
+    return GestureDetector(
+      onTap: () => FocusScope.of(context).unfocus(),
+      child: Scaffold(
+        backgroundColor: const Color(0xFFF1F5F9),
+        appBar: AppBar(
+          backgroundColor: Colors.white,
+          surfaceTintColor: Colors.white,
+          elevation: 0.5,
+          title: Row(
+            children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(10),
+                child: Image.asset(
+                  'assets/images/logo.png',
+                  width: 34,
+                  height: 34,
+                  fit: BoxFit.contain,
+                ),
+              ),
+              const SizedBox(width: 10),
+              const Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Pin2Meet',
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -0.3,
+                    ),
+                  ),
+                  Text(
+                    'Trips • Melas • Functions',
+                    style: TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          actions: [
+            IconButton(
+              key: const Key('home_profile_btn'),
+              tooltip: 'Profile & Guide',
+              onPressed: _showProfileSheet,
+              icon: const Icon(
+                Icons.account_circle_outlined,
+                size: 27,
+                color: Color(0xFF0F766E),
               ),
             ),
-            const SizedBox(width: 10),
-            const Text(
-              'Pin2Meet',
-              style: TextStyle(fontWeight: FontWeight.w800, letterSpacing: -0.3),
-            ),
+            const SizedBox(width: 4),
           ],
         ),
-        actions: [
-          IconButton(
-            tooltip: 'Server URL',
-            onPressed: _showServerDialog,
-            icon: const Icon(Icons.dns_outlined),
-          ),
-        ],
-      ),
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(16),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 480),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  if (widget.bannerNotice != null) ...[
-                    Container(
-                      padding: const EdgeInsets.all(12),
-                      margin: const EdgeInsets.only(bottom: 12),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFFEF3C7),
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: const Color(0xFFFCD34D)),
-                      ),
-                      child: Text(
-                        widget.bannerNotice!,
-                        style: const TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600,
-                          color: Color(0xFF92400E),
+        body: SafeArea(
+          child: Center(
+            child: SingleChildScrollView(
+              physics: const BouncingScrollPhysics(),
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+              padding: const EdgeInsets.all(16),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 480),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (widget.bannerNotice != null) ...[
+                      Container(
+                        padding: const EdgeInsets.all(12),
+                        margin: const EdgeInsets.only(bottom: 12),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFFEF3C7),
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(color: const Color(0xFFFCD34D)),
+                        ),
+                        child: Text(
+                          widget.bannerNotice!,
+                          style: const TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                            color: Color(0xFF92400E),
+                          ),
                         ),
                       ),
-                    ),
-                  ],
-                  Card(
-                    color: Colors.white,
-                    elevation: 1,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(20),
-                      side: const BorderSide(color: Color(0xFFE2E8F0)),
-                    ),
-                    child: Padding(
+                    ],
+                    Container(
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(24),
+                        border: Border.all(color: const Color(0xFFE2E8F0)),
+                        boxShadow: const [
+                          BoxShadow(
+                            color: Color(0x0D0F172A),
+                            blurRadius: 20,
+                            offset: Offset(0, 8),
+                          ),
+                        ],
+                      ),
                       padding: const EdgeInsets.all(18),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          SegmentedButton<int>(
-                            segments: const [
-                              ButtonSegment<int>(
-                                value: 0,
-                                icon: Icon(Icons.lock_open_rounded, size: 18),
-                                label: Text('Open Chat'),
-                              ),
-                              ButtonSegment<int>(
-                                value: 1,
-                                icon: Icon(Icons.group_add_rounded, size: 18),
-                                label: Text('Create'),
-                              ),
-                            ],
-                            selected: {_tabIndex},
-                            onSelectionChanged: (sel) {
-                              setState(() {
-                                _tabIndex = sel.first;
-                                _openError = null;
-                                _createError = null;
-                              });
-                            },
+                          Container(
+                            padding: const EdgeInsets.all(4),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFF1F5F9),
+                              borderRadius: BorderRadius.circular(16),
+                            ),
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: _SegmentButton(
+                                    label: 'Open Chat',
+                                    icon: Icons.lock_open_rounded,
+                                    selected: _tabIndex == 0,
+                                    onTap: () => setState(() {
+                                      _tabIndex = 0;
+                                      _createError = null;
+                                    }),
+                                  ),
+                                ),
+                                const SizedBox(width: 4),
+                                Expanded(
+                                  child: _SegmentButton(
+                                    label: 'Create',
+                                    icon: Icons.group_add_rounded,
+                                    selected: _tabIndex == 1,
+                                    onTap: () => setState(() {
+                                      _tabIndex = 1;
+                                      _openError = null;
+                                    }),
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
                           const SizedBox(height: 18),
-                          if (_tabIndex == 0) _buildOpenTab() else _buildCreateTab(),
+                          AnimatedSwitcher(
+                            duration: const Duration(milliseconds: 200),
+                            switchInCurve: Curves.easeOut,
+                            switchOutCurve: Curves.easeIn,
+                            child: _tabIndex == 0
+                                ? KeyedSubtree(
+                                    key: const ValueKey('open_tab'),
+                                    child: _buildOpenTab(),
+                                  )
+                                : KeyedSubtree(
+                                    key: const ValueKey('create_tab'),
+                                    child: _buildCreateTab(),
+                                  ),
+                          ),
                         ],
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),
@@ -415,11 +570,11 @@ class _HomeScreenState extends State<HomeScreen> {
       children: [
         const Text(
           'Open Your Private Chat',
-          style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+          style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800),
         ),
         const SizedBox(height: 4),
         const Text(
-          'Enter any saved phone number and your 4–6 digit PIN.',
+          'Enter any registered phone number and your 4–6 digit PIN.',
           style: TextStyle(fontSize: 13, color: Color(0xFF64748B)),
         ),
         const SizedBox(height: 16),
@@ -427,11 +582,11 @@ class _HomeScreenState extends State<HomeScreen> {
           key: const Key('open_phone_field'),
           controller: _openPhoneController,
           keyboardType: TextInputType.phone,
-          decoration: InputDecoration(
-            labelText: 'Phone Number',
-            hintText: 'e.g. 9876543210',
-            prefixIcon: const Icon(Icons.phone_outlined),
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+          textInputAction: TextInputAction.next,
+          decoration: _fieldDecoration(
+            label: 'Phone Number',
+            hint: 'e.g. 9876543210',
+            icon: Icons.phone_outlined,
           ),
         ),
         const SizedBox(height: 12),
@@ -439,27 +594,27 @@ class _HomeScreenState extends State<HomeScreen> {
           key: const Key('open_pin_field'),
           controller: _openPinController,
           keyboardType: TextInputType.number,
+          textInputAction: TextInputAction.done,
+          onSubmitted: (_) => _handleOpenChat(),
           obscureText: !_openPinVisible,
           maxLength: 6,
           inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-          decoration: InputDecoration(
-            labelText: 'PIN (4–6 Digits)',
-            counterText: '',
-            prefixIcon: const Icon(Icons.pin_outlined),
-            suffixIcon: IconButton(
+          decoration: _fieldDecoration(
+            label: 'PIN (4–6 Digits)',
+            icon: Icons.pin_outlined,
+            suffix: IconButton(
               onPressed: () => setState(() => _openPinVisible = !_openPinVisible),
               icon: Icon(_openPinVisible ? Icons.visibility_off : Icons.visibility),
             ),
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
           ),
         ),
         if (_restorableRecord != null) ...[
           const SizedBox(height: 12),
           Container(
-            padding: const EdgeInsets.all(12),
+            padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
               color: const Color(0xFFFFFBEB),
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(14),
               border: Border.all(color: const Color(0xFFFCD34D)),
             ),
             child: Column(
@@ -494,10 +649,10 @@ class _HomeScreenState extends State<HomeScreen> {
         if (_deletedMemberNotice != null) ...[
           const SizedBox(height: 12),
           Container(
-            padding: const EdgeInsets.all(12),
+            padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
               color: const Color(0xFFFFFBEB),
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(14),
               border: Border.all(color: const Color(0xFFFCD34D)),
             ),
             child: Column(
@@ -521,7 +676,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                   decoration: BoxDecoration(
                     color: Colors.white,
-                    borderRadius: BorderRadius.circular(8),
+                    borderRadius: BorderRadius.circular(10),
                     border: Border.all(color: const Color(0xFFFDE68A)),
                   ),
                   child: Text(
@@ -553,10 +708,10 @@ class _HomeScreenState extends State<HomeScreen> {
         if (_openError != null) ...[
           const SizedBox(height: 12),
           Container(
-            padding: const EdgeInsets.all(12),
+            padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
               color: const Color(0xFFFFF1F2),
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(14),
               border: Border.all(color: const Color(0xFFFECDD3)),
             ),
             child: Column(
@@ -587,13 +742,19 @@ class _HomeScreenState extends State<HomeScreen> {
           key: const Key('open_submit_btn'),
           onPressed: _opening ? null : _handleOpenChat,
           style: FilledButton.styleFrom(
-            padding: const EdgeInsets.symmetric(vertical: 14),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            padding: const EdgeInsets.symmetric(vertical: 15),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
           ),
-          child: Text(
-            _opening ? 'Opening...' : 'Open Chat',
-            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
-          ),
+          child: _opening
+              ? const SizedBox(
+                  height: 20,
+                  width: 20,
+                  child: CircularProgressIndicator(strokeWidth: 2.4, color: Colors.white),
+                )
+              : const Text(
+                  'Open Chat',
+                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+                ),
         ),
       ],
     );
@@ -605,21 +766,21 @@ class _HomeScreenState extends State<HomeScreen> {
       children: [
         const Text(
           'Create Group & Private Chat',
-          style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+          style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800),
         ),
         const SizedBox(height: 4),
         const Text(
-          'Add your details, the people in your group, and a 4–6 digit PIN.',
+          'Make a team for trips, melas, or functions with a 4–6 digit PIN.',
           style: TextStyle(fontSize: 13, color: Color(0xFF64748B)),
         ),
         const SizedBox(height: 14),
         TextField(
           key: const Key('create_title_field'),
           controller: _titleController,
-          decoration: InputDecoration(
-            labelText: 'Group Name (optional)',
-            hintText: 'e.g. Mela Group',
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+          decoration: _fieldDecoration(
+            label: 'Group / Trip / Event Name (optional)',
+            hint: 'e.g. Goa Trip or Mela Squad',
+            icon: Icons.groups_outlined,
           ),
         ),
         const SizedBox(height: 12),
@@ -627,7 +788,7 @@ class _HomeScreenState extends State<HomeScreen> {
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
             color: const Color(0xFFFFFBEB),
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(14),
             border: Border.all(color: const Color(0xFFFDE68A)),
           ),
           child: Column(
@@ -693,7 +854,7 @@ class _HomeScreenState extends State<HomeScreen> {
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
                 color: const Color(0xFFF8FAFC),
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(14),
                 border: Border.all(color: const Color(0xFFE2E8F0)),
               ),
               child: Row(
@@ -754,15 +915,13 @@ class _HomeScreenState extends State<HomeScreen> {
           obscureText: !_createPinVisible,
           maxLength: 6,
           inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-          decoration: InputDecoration(
-            labelText: 'Set PIN (4–6 Digits) *',
-            counterText: '',
-            prefixIcon: const Icon(Icons.lock_outline),
-            suffixIcon: IconButton(
+          decoration: _fieldDecoration(
+            label: 'Set PIN (4–6 Digits) *',
+            icon: Icons.lock_outline,
+            suffix: IconButton(
               onPressed: () => setState(() => _createPinVisible = !_createPinVisible),
               icon: Icon(_createPinVisible ? Icons.visibility_off : Icons.visibility),
             ),
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
           ),
         ),
         if (_createError != null) ...[
@@ -771,7 +930,7 @@ class _HomeScreenState extends State<HomeScreen> {
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
               color: const Color(0xFFFFF1F2),
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(14),
               border: Border.all(color: const Color(0xFFFECDD3)),
             ),
             child: Text(
@@ -789,15 +948,71 @@ class _HomeScreenState extends State<HomeScreen> {
           key: const Key('create_submit_btn'),
           onPressed: _creating ? null : _handleCreateChat,
           style: FilledButton.styleFrom(
-            padding: const EdgeInsets.symmetric(vertical: 14),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            padding: const EdgeInsets.symmetric(vertical: 15),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
           ),
-          child: Text(
-            _creating ? 'Creating...' : 'Create & Open Chat',
-            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
-          ),
+          child: _creating
+              ? const SizedBox(
+                  height: 20,
+                  width: 20,
+                  child: CircularProgressIndicator(strokeWidth: 2.4, color: Colors.white),
+                )
+              : const Text(
+                  'Create & Open Chat',
+                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+                ),
         ),
       ],
+    );
+  }
+}
+
+class _SegmentButton extends StatelessWidget {
+  const _SegmentButton({
+    required this.label,
+    required this.icon,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final IconData icon;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: selected ? Colors.white : Colors.transparent,
+      borderRadius: BorderRadius.circular(12),
+      elevation: selected ? 1 : 0,
+      shadowColor: const Color(0x140F172A),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 10),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(
+                icon,
+                size: 18,
+                color: selected ? const Color(0xFF0F766E) : const Color(0xFF64748B),
+              ),
+              const SizedBox(width: 6),
+              Text(
+                label,
+                style: TextStyle(
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w700,
+                  color: selected ? const Color(0xFF0F766E) : const Color(0xFF475569),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

@@ -10,15 +10,28 @@ class FindMeApiService {
         _client = client ?? http.Client();
 
   static const String _envBaseUrl = String.fromEnvironment('API_BASE_URL');
+  static const String _envSocketUrl = String.fromEnvironment('SOCKET_URL');
   static const String productionBaseUrl = 'https://pin2meet.xpertbite.in';
+  static const Duration _timeout = Duration(seconds: 12);
 
-  String _baseUrl;
+  final String _baseUrl;
   final http.Client _client;
 
   String get baseUrl => _baseUrl;
 
-  void updateBaseUrl(String newUrl) {
-    _baseUrl = _normalizeBaseUrl(newUrl);
+  /// Returns true when backend runs on Vercel Serverless (no persistent Socket.IO server)
+  /// so ChatScreen starts REST Live Sync immediately with zero handshake delay.
+  bool get prefersServerlessSync {
+    if (_envSocketUrl.trim().isNotEmpty) return false;
+    final lower = _baseUrl.toLowerCase();
+    return lower.contains('pin2meet.xpertbite.in') || lower.contains('.vercel.app');
+  }
+
+  String get socketUrl {
+    if (_envSocketUrl.trim().isNotEmpty) {
+      return _normalizeBaseUrl(_envSocketUrl);
+    }
+    return _baseUrl;
   }
 
   static String defaultBaseUrl() {
@@ -30,7 +43,7 @@ class FindMeApiService {
 
   static String _normalizeBaseUrl(String raw) {
     var trimmed = raw.trim();
-    if (trimmed.isEmpty) return defaultBaseUrl();
+    if (trimmed.isEmpty) return productionBaseUrl;
     if (!trimmed.startsWith('http://') && !trimmed.startsWith('https://')) {
       trimmed = 'https://$trimmed';
     }
@@ -74,17 +87,19 @@ class FindMeApiService {
     required List<MemberDraftInput> members,
     String title = '',
   }) async {
-    final res = await _client.post(
-      _uri('/api/groups'),
-      headers: const {'Content-Type': 'application/json'},
-      body: jsonEncode({
-        'title': title.trim(),
-        'creatorName': creatorName.trim(),
-        'creatorPhone': creatorPhone.trim(),
-        'pin': pin.trim(),
-        'members': members.map((m) => m.toJson()).toList(),
-      }),
-    );
+    final res = await _client
+        .post(
+          _uri('/api/groups'),
+          headers: const {'Content-Type': 'application/json'},
+          body: jsonEncode({
+            'title': title.trim(),
+            'creatorName': creatorName.trim(),
+            'creatorPhone': creatorPhone.trim(),
+            'pin': pin.trim(),
+            'members': members.map((m) => m.toJson()).toList(),
+          }),
+        )
+        .timeout(_timeout);
 
     final data = _decodeJson(res);
     if (res.statusCode >= 400 || data['ok'] != true) {
@@ -97,14 +112,16 @@ class FindMeApiService {
     required String phone,
     required String pin,
   }) async {
-    final res = await _client.post(
-      _uri('/api/groups/login'),
-      headers: const {'Content-Type': 'application/json'},
-      body: jsonEncode({
-        'phone': phone.trim(),
-        'pin': pin.trim(),
-      }),
-    );
+    final res = await _client
+        .post(
+          _uri('/api/groups/login'),
+          headers: const {'Content-Type': 'application/json'},
+          body: jsonEncode({
+            'phone': phone.trim(),
+            'pin': pin.trim(),
+          }),
+        )
+        .timeout(_timeout);
 
     final data = _decodeJson(res);
     if (res.statusCode >= 400 || data['ok'] != true) {
@@ -114,11 +131,13 @@ class FindMeApiService {
   }
 
   Future<ChatSession> restoreDeletedChat(String restoreToken) async {
-    final res = await _client.post(
-      _uri('/api/groups/restore'),
-      headers: const {'Content-Type': 'application/json'},
-      body: jsonEncode({'restoreToken': restoreToken}),
-    );
+    final res = await _client
+        .post(
+          _uri('/api/groups/restore'),
+          headers: const {'Content-Type': 'application/json'},
+          body: jsonEncode({'restoreToken': restoreToken}),
+        )
+        .timeout(_timeout);
 
     final data = _decodeJson(res);
     if (res.statusCode >= 400 || data['ok'] != true) {
@@ -128,10 +147,12 @@ class FindMeApiService {
   }
 
   Future<ChatSession> restoreSession(String token) async {
-    final res = await _client.get(
-      _uri('/api/groups/session'),
-      headers: {'Authorization': 'Bearer $token'},
-    );
+    final res = await _client
+        .get(
+          _uri('/api/groups/session'),
+          headers: {'Authorization': 'Bearer $token'},
+        )
+        .timeout(_timeout);
 
     final data = _decodeJson(res);
     if (res.statusCode >= 400 || data['ok'] != true) {
@@ -144,10 +165,12 @@ class FindMeApiService {
     required String token,
     required int afterTs,
   }) async {
-    final res = await _client.get(
-      _uri('/api/groups/messages', {'after': '$afterTs'}),
-      headers: {'Authorization': 'Bearer $token'},
-    );
+    final res = await _client
+        .get(
+          _uri('/api/groups/messages', {'after': '$afterTs'}),
+          headers: {'Authorization': 'Bearer $token'},
+        )
+        .timeout(_timeout);
 
     final data = _decodeJson(res);
     if (res.statusCode >= 400 || data['ok'] != true) {
@@ -170,14 +193,16 @@ class FindMeApiService {
     required String token,
     required String content,
   }) async {
-    final res = await _client.post(
-      _uri('/api/groups/messages'),
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': 'Bearer $token',
-      },
-      body: jsonEncode({'content': content.trim()}),
-    );
+    final res = await _client
+        .post(
+          _uri('/api/groups/messages'),
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer $token',
+          },
+          body: jsonEncode({'content': content.trim()}),
+        )
+        .timeout(_timeout);
 
     final data = _decodeJson(res);
     if (res.statusCode >= 400 || data['ok'] != true) {
@@ -187,14 +212,16 @@ class FindMeApiService {
   }
 
   Future<void> deleteCurrentChat(String token) async {
-    final res = await _client.delete(
-      _uri('/api/groups/current'),
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': 'Bearer $token',
-      },
-      body: jsonEncode({'reason': 'Deleted by group creator (Flutter app)'}),
-    );
+    final res = await _client
+        .delete(
+          _uri('/api/groups/current'),
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer $token',
+          },
+          body: jsonEncode({'reason': 'Deleted by group creator (Pin2Meet app)'}),
+        )
+        .timeout(_timeout);
 
     final data = _decodeJson(res);
     if (res.statusCode >= 400 || data['ok'] != true) {
