@@ -78,6 +78,26 @@ class _HomeScreenState extends State<HomeScreen> {
     super.dispose();
   }
 
+  void _refreshHome() {
+    FocusScope.of(context).unfocus();
+    setState(() {
+      _openError = null;
+      _suggestCreate = false;
+      _restoreToken = null;
+      _restorableRecord = null;
+      _deletedMemberNotice = null;
+      _createError = null;
+    });
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        const SnackBar(
+          content: Text('Refreshed'),
+          duration: Duration(milliseconds: 900),
+        ),
+      );
+  }
+
   Future<void> _openExternalUrl(String url) async {
     await launchUrl(
       Uri.parse(url),
@@ -374,36 +394,45 @@ class _HomeScreenState extends State<HomeScreen> {
           backgroundColor: Colors.white,
           surfaceTintColor: Colors.white,
           elevation: 0,
-          title: Row(
-            children: [
-              ClipRRect(
-                borderRadius: BorderRadius.circular(10),
-                child: Image.asset(
-                  'assets/images/logo.png',
-                  width: 34,
-                  height: 34,
-                  fit: BoxFit.contain,
-                ),
-              ),
-              const SizedBox(width: 10),
-              const Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+          title: InkWell(
+            key: const Key('home_brand_refresh_btn'),
+            borderRadius: BorderRadius.circular(10),
+            onTap: _refreshHome,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 2),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(
-                    'Pin2Meet',
-                    style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: -0.3,
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(10),
+                    child: Image.asset(
+                      'assets/images/logo.png',
+                      width: 34,
+                      height: 34,
+                      fit: BoxFit.contain,
                     ),
                   ),
-                  Text(
-                    'Trips • Melas • Functions',
-                    style: TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                  const SizedBox(width: 10),
+                  const Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Pin2Meet',
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: -0.3,
+                        ),
+                      ),
+                      Text(
+                        'Trips • Melas • Functions',
+                        style: TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                      ),
+                    ],
                   ),
                 ],
               ),
-            ],
+            ),
           ),
           actions: [
             IconButton(

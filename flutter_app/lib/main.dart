@@ -1,3 +1,5 @@
+import 'dart:async';
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -6,7 +8,10 @@ import 'screens/chat_screen.dart';
 import 'screens/home_screen.dart';
 import 'services/api_service.dart';
 
-void main() {
+const String _tokenKey = 'findme_session_token';
+const String _sessionCacheKey = 'findme_session_cache';
+
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   SystemChrome.setSystemUIOverlayStyle(
     const SystemUiOverlayStyle(
@@ -16,18 +21,50 @@ void main() {
       systemNavigationBarContrastEnforced: true,
     ),
   );
-  runApp(const FindMeApp());
+
+  String? initialToken;
+  ChatSession? initialSession;
+  try {
+    final prefs = await SharedPreferences.getInstance();
+    initialToken = prefs.getString(_tokenKey);
+    final rawCache = prefs.getString(_sessionCacheKey);
+    if (initialToken != null &&
+        initialToken.isNotEmpty &&
+        rawCache != null &&
+        rawCache.isNotEmpty) {
+      final decoded = jsonDecode(rawCache);
+      if (decoded is Map<String, dynamic>) {
+        final cached = ChatSession.fromJson(decoded, fallbackToken: initialToken);
+        if (cached.group.id.isNotEmpty && cached.member.id.isNotEmpty) {
+          initialSession = cached;
+        }
+      }
+    }
+  } catch (_) {
+    // Ignore storage read errors cleanly
+  }
+
+  runApp(
+    FindMeApp(
+      initialSession: initialSession,
+      initialToken: initialToken,
+    ),
+  );
 }
 
 class FindMeApp extends StatefulWidget {
   const FindMeApp({
     super.key,
     this.apiService,
+    this.initialSession,
+    this.initialToken,
     this.skipBootRestore = false,
     this.enableRealtime = true,
   });
 
   final FindMeApiService? apiService;
+  final ChatSession? initialSession;
+  final String? initialToken;
   final bool skipBootRestore;
   final bool enableRealtime;
 
@@ -36,51 +73,89 @@ class FindMeApp extends StatefulWidget {
 }
 
 class _FindMeAppState extends State<FindMeApp> {
-  static const _tokenKey = 'findme_session_token';
-
   late final FindMeApiService _api;
   ChatSession? _session;
-  bool _restoring = true;
   String? _bannerNotice;
 
   @override
   void initState() {
     super.initState();
     _api = widget.apiService ?? FindMeApiService();
-    if (widget.skipBootRestore) {
-      _restoring = false;
-    } else {
-      _bootstrap();
+    _session = widget.initialSession;
+
+    if (!widget.skipBootRestore) {
+      final token = widget.initialSession?.token ?? widget.initialToken;
+      if (token != null && token.isNotEmpty) {
+        unawaited(_verifySessionInBackground(token));
+      } else {
+        unawaited(_checkPrefsAndRestore());
+      }
     }
   }
 
-  Future<void> _bootstrap() async {
+  Future<void> _saveSessionCache(ChatSession session) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_tokenKey, session.token);
+      await prefs.setString(_sessionCacheKey, jsonEncode(session.toJson()));
+    } catch (_) {}
+  }
+
+  Future<void> _clearSessionCache() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove(_tokenKey);
+      await prefs.remove(_sessionCacheKey);
+    } catch (_) {}
+  }
+
+  Future<void> _checkPrefsAndRestore() async {
     try {
       final prefs = await SharedPreferences.getInstance();
       final token = prefs.getString(_tokenKey);
-      if (token != null && token.isNotEmpty) {
-        final session = await _api.restoreSession(token);
-        if (mounted) {
-          setState(() => _session = session);
-        }
+      if (token == null || token.isEmpty) return;
+
+      final rawCache = prefs.getString(_sessionCacheKey);
+      if (rawCache != null && rawCache.isNotEmpty && mounted && _session == null) {
+        try {
+          final decoded = jsonDecode(rawCache);
+          if (decoded is Map<String, dynamic>) {
+            final cached = ChatSession.fromJson(decoded, fallbackToken: token);
+            if (cached.group.id.isNotEmpty && cached.member.id.isNotEmpty) {
+              setState(() => _session = cached);
+            }
+          }
+        } catch (_) {}
+      }
+
+      await _verifySessionInBackground(token);
+    } catch (_) {}
+  }
+
+  Future<void> _verifySessionInBackground(String token) async {
+    try {
+      final fresh = await _api.restoreSession(token).timeout(const Duration(seconds: 6));
+      if (!mounted) return;
+      unawaited(_saveSessionCache(fresh));
+      if (_session == null || _session!.group.id != fresh.group.id) {
+        setState(() => _session = fresh);
+      }
+    } on ApiException catch (e) {
+      if (e.statusCode == 401 || e.statusCode == 404) {
+        await _clearSessionCache();
+        if (!mounted) return;
+        setState(() {
+          _session = null;
+          _bannerNotice = e.message;
+        });
       }
     } catch (_) {
-      try {
-        final prefs = await SharedPreferences.getInstance();
-        await prefs.remove(_tokenKey);
-      } catch (_) {}
-    } finally {
-      if (mounted) {
-        setState(() => _restoring = false);
-      }
+      // Keep cached session active seamlessly when network is slow or offline
     }
   }
 
   Future<void> _onSessionReady(ChatSession session) async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setString(_tokenKey, session.token);
-    } catch (_) {}
+    unawaited(_saveSessionCache(session));
     if (!mounted) return;
     setState(() {
       _session = session;
@@ -89,10 +164,7 @@ class _FindMeAppState extends State<FindMeApp> {
   }
 
   Future<void> _onExitChat({String? notice}) async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.remove(_tokenKey);
-    } catch (_) {}
+    unawaited(_clearSessionCache());
     if (!mounted) return;
     setState(() {
       _session = null;
@@ -133,31 +205,18 @@ class _FindMeAppState extends State<FindMeApp> {
           ),
         ),
       ),
-      home: _restoring
-          ? Scaffold(
-              body: Center(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Image.asset('assets/images/logo.png', width: 72, height: 72),
-                    const SizedBox(height: 16),
-                    const CircularProgressIndicator(),
-                  ],
-                ),
-              ),
+      home: _session != null
+          ? ChatScreen(
+              api: _api,
+              session: _session!,
+              enableRealtime: widget.enableRealtime,
+              onExit: ({notice}) => _onExitChat(notice: notice),
             )
-          : _session != null
-              ? ChatScreen(
-                  api: _api,
-                  session: _session!,
-                  enableRealtime: widget.enableRealtime,
-                  onExit: ({notice}) => _onExitChat(notice: notice),
-                )
-              : HomeScreen(
-                  api: _api,
-                  bannerNotice: _bannerNotice,
-                  onSessionReady: _onSessionReady,
-                ),
+          : HomeScreen(
+              api: _api,
+              bannerNotice: _bannerNotice,
+              onSessionReady: _onSessionReady,
+            ),
     );
   }
 }

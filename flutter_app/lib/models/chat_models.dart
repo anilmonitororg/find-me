@@ -37,6 +37,19 @@ class GroupInfo {
       status: json['status']?.toString() ?? 'active',
     );
   }
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'code': code,
+        'title': title,
+        'meetingNote': meetingNote,
+        'pinLength': pinLength,
+        'usesIndividualPins': usesIndividualPins,
+        if (sharedPin != null) 'sharedPin': sharedPin,
+        'creatorName': creatorName,
+        'creatorPhone': creatorPhone,
+        'status': status,
+      };
 }
 
 class MemberInfo {
@@ -81,6 +94,16 @@ class MemberInfo {
       online: json['online'] == true,
     );
   }
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'groupId': groupId,
+        'name': name,
+        'phone': phone,
+        if (memberPin != null) 'memberPin': memberPin,
+        'isCreator': isCreator,
+        'online': online,
+      };
 }
 
 class ChatMessage {
@@ -119,6 +142,18 @@ class ChatMessage {
       createdAt: (json['createdAt'] as num?)?.toInt() ?? 0,
     );
   }
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'groupId': groupId,
+        'memberId': memberId,
+        'senderName': senderName,
+        'senderPhone': senderPhone,
+        'isSystem': isSystem,
+        'content': content,
+        if (imageUrl != null) 'imageUrl': imageUrl,
+        'createdAt': createdAt,
+      };
 }
 
 class ChatSession {
@@ -153,6 +188,19 @@ class ChatSession {
       members: rawMembers,
       messages: rawMessages,
     );
+  }
+
+  Map<String, dynamic> toJson({int maxMessages = 40}) {
+    final recentMessages = messages.length > maxMessages
+        ? messages.sublist(messages.length - maxMessages)
+        : messages;
+    return {
+      'token': token,
+      'group': group.toJson(),
+      'member': member.toJson(),
+      'members': members.map((m) => m.toJson()).toList(),
+      'messages': recentMessages.map((msg) => msg.toJson()).toList(),
+    };
   }
 }
 

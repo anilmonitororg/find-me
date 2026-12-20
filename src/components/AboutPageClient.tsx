@@ -3,7 +3,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { KeyRound, Plus } from 'lucide-react';
-import BrandLogo from './BrandLogo';
+import BrandRefreshButton from './BrandRefreshButton';
 import SiteFooter from './SiteFooter';
 import { ABOUT_TEXT, useAppLang } from '@/lib/i18n';
 
@@ -15,12 +15,7 @@ export default function AboutPageClient() {
     <div className="min-h-[100dvh] flex flex-col bg-white text-slate-900">
       <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/95 backdrop-blur-md">
         <div className="max-w-4xl mx-auto px-3.5 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-2">
-          <Link href="/" className="flex items-center gap-2 min-w-0">
-            <BrandLogo size={36} className="drop-shadow-xs shrink-0" />
-            <span className="text-base sm:text-lg font-extrabold tracking-tight text-slate-900 truncate">
-              Pin2Meet
-            </span>
-          </Link>
+          <BrandRefreshButton />
 
           <div className="flex items-center gap-2 shrink-0">
             <Link

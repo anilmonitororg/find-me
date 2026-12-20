@@ -405,6 +405,38 @@ class _ChatScreenState extends State<ChatScreen> {
     }
   }
 
+  Future<void> _refreshChatNow() async {
+    try {
+      final result = await widget.api.fetchMessagesAfter(
+        token: widget.session.token,
+        afterTs: _latestMsgTs,
+      );
+      if (!mounted) return;
+      if (!_connected || _membersChanged(_members, result.members)) {
+        setState(() {
+          _connected = true;
+          _members = result.members;
+        });
+      }
+      for (final msg in result.messages) {
+        _appendOrConfirmMessage(msg);
+      }
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(
+            content: Text('Chat refreshed'),
+            duration: Duration(milliseconds: 900),
+          ),
+        );
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      if (e.statusCode == 404 || e.statusCode == 401) {
+        widget.onExit(notice: e.message);
+      }
+    } catch (_) {}
+  }
+
   Future<void> _pickAndUploadPhoto() async {
     if (_uploadingPhoto) return;
     final source = await showModalBottomSheet<ImageSource>(
@@ -720,60 +752,68 @@ class _ChatScreenState extends State<ChatScreen> {
           },
           icon: const Icon(Icons.arrow_back),
         ),
-        title: Row(
-          children: [
-            ClipRRect(
-              borderRadius: BorderRadius.circular(8),
-              child: Image.asset(
-                'assets/images/logo.png',
-                width: 28,
-                height: 28,
-                fit: BoxFit.contain,
-              ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    widget.session.group.title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+        title: InkWell(
+          key: const Key('chat_brand_refresh_btn'),
+          borderRadius: BorderRadius.circular(10),
+          onTap: _refreshChatNow,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 2),
+            child: Row(
+              children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(8),
+                  child: Image.asset(
+                    'assets/images/logo.png',
+                    width: 28,
+                    height: 28,
+                    fit: BoxFit.contain,
                   ),
-                  Row(
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Container(
-                        width: 7,
-                        height: 7,
-                        decoration: BoxDecoration(
-                          color: _connected
-                              ? const Color(0xFF10B981)
-                              : const Color(0xFFF59E0B),
-                          shape: BoxShape.circle,
-                        ),
+                      Text(
+                        widget.session.group.title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
                       ),
-                      const SizedBox(width: 5),
-                      Flexible(
-                        child: Text(
-                          '$onlineCount / ${_members.length} • ${_serverlessMode ? "Live Sync" : (_connected ? "Live" : "Syncing...")}',
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.w600,
-                            color: _connected
-                                ? const Color(0xFF059669)
-                                : const Color(0xFFD97706),
+                      Row(
+                        children: [
+                          Container(
+                            width: 7,
+                            height: 7,
+                            decoration: BoxDecoration(
+                              color: _connected
+                                  ? const Color(0xFF10B981)
+                                  : const Color(0xFFF59E0B),
+                              shape: BoxShape.circle,
+                            ),
                           ),
-                        ),
+                          const SizedBox(width: 5),
+                          Flexible(
+                            child: Text(
+                              '$onlineCount / ${_members.length} • ${_serverlessMode ? "Live Sync" : (_connected ? "Live" : "Syncing...")}',
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w600,
+                                color: _connected
+                                    ? const Color(0xFF059669)
+                                    : const Color(0xFFD97706),
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ],
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
-          ],
+          ),
         ),
         actions: [
           TextButton.icon(

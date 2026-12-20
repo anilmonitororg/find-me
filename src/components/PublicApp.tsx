@@ -19,7 +19,7 @@ import {
   UserPlus,
 } from 'lucide-react';
 import ChatRoom from './ChatRoom';
-import BrandLogo from './BrandLogo';
+import BrandRefreshButton from './BrandRefreshButton';
 import CreateGroupForm, { cleanPhoneInput } from './CreateGroupForm';
 import SiteFooter from './SiteFooter';
 import { HOME_TEXT, useAppLang } from '@/lib/i18n';
@@ -280,12 +280,7 @@ export default function PublicApp() {
       {/* Top Header */}
       <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/85 backdrop-blur-md">
         <div className="max-w-6xl mx-auto px-3.5 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
-            <BrandLogo size={36} className="drop-shadow-xs shrink-0" />
-            <span className="text-base sm:text-lg font-extrabold tracking-tight text-slate-900 truncate">
-              Pin2Meet
-            </span>
-          </div>
+          <BrandRefreshButton />
 
           <Link
             href="/create"

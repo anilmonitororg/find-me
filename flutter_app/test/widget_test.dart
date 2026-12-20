@@ -774,4 +774,84 @@ void main() {
     final fieldRect = tester.getRect(find.byKey(const Key('chat_message_field')));
     expect(fieldRect.bottom, lessThanOrEqualTo(logicalHeight - 48));
   });
+
+  testWidgets('Cached session opens ChatScreen immediately and top logo tap refreshes HomeScreen', (
+    WidgetTester tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({
+      'findme_session_token': 'cached-tok-1',
+      'findme_session_cache': jsonEncode({
+        'token': 'cached-tok-1',
+        'group': {
+          'id': 'grp_cached',
+          'code': '012',
+          'title': 'Instant Group',
+          'meetingNote': '',
+          'pinLength': 4,
+          'creatorName': 'Rahul',
+          'creatorPhone': '9876543210',
+          'status': 'active',
+        },
+        'member': {
+          'id': 'm1',
+          'groupId': 'grp_cached',
+          'name': 'Rahul',
+          'phone': '9876543210',
+          'isCreator': true,
+          'online': true,
+        },
+        'members': [
+          {
+            'id': 'm1',
+            'groupId': 'grp_cached',
+            'name': 'Rahul',
+            'phone': '9876543210',
+            'isCreator': true,
+            'online': true,
+          },
+        ],
+        'messages': const [],
+      }),
+    });
+
+    final slowApi = FindMeApiService(
+      baseUrl: 'http://localhost:3000',
+      client: MockClient((request) async {
+        if (request.url.path == '/api/groups/session') {
+          await Future<void>.delayed(const Duration(seconds: 2));
+        }
+        return http.Response('{}', 500);
+      }),
+    );
+
+    await tester.pumpWidget(
+      FindMeApp(apiService: slowApi, enableRealtime: false),
+    );
+    await tester.pump();
+    await tester.pump();
+    // Instant open: shows ChatScreen immediately from local cache without blocking spinner!
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+    expect(find.text('Instant Group'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 3));
+
+    // Fresh launch with no session renders HomeScreen immediately and logo tap refreshes
+    SharedPreferences.setMockInitialValues({});
+    await tester.pumpWidget(
+      FindMeApp(
+        key: const ValueKey('fresh-home'),
+        apiService: FindMeApiService(
+          baseUrl: 'http://localhost:3000',
+          client: MockClient((_) async => http.Response('{}', 404)),
+        ),
+        skipBootRestore: true,
+        enableRealtime: false,
+      ),
+    );
+    await tester.pump();
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+    expect(find.byKey(const Key('home_brand_refresh_btn')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('home_brand_refresh_btn')));
+    await tester.pump();
+    expect(find.text('Refreshed'), findsOneWidget);
+  });
 }

@@ -4,7 +4,7 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { KeyRound } from 'lucide-react';
-import BrandLogo from './BrandLogo';
+import BrandRefreshButton from './BrandRefreshButton';
 import ChatRoom from './ChatRoom';
 import CreateGroupForm from './CreateGroupForm';
 import SiteFooter from './SiteFooter';
@@ -43,12 +43,7 @@ export default function CreatePageClient() {
     <div className="min-h-[100dvh] flex flex-col bg-slate-50">
       <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/90 backdrop-blur-md">
         <div className="max-w-4xl mx-auto px-3.5 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-3">
-          <Link href="/" className="flex items-center gap-2 sm:gap-2.5 min-w-0">
-            <BrandLogo size={36} className="drop-shadow-xs shrink-0" />
-            <span className="text-base sm:text-lg font-extrabold tracking-tight text-slate-900 truncate">
-              Pin2Meet
-            </span>
-          </Link>
+          <BrandRefreshButton />
 
           <Link
             href="/"
