@@ -453,10 +453,10 @@ export default function AdminDashboard() {
 
   if (checkingAuth) {
     return (
-      <div className="min-h-[100dvh] flex items-center justify-center bg-slate-950 text-slate-300">
-        <div className="flex flex-col items-center gap-3">
-          <div className="h-9 w-9 rounded-full border-3 border-teal-400 border-t-transparent animate-spin" />
-          <p className="text-sm font-medium">Loading Super Admin Console...</p>
+      <div className="min-h-[100dvh] flex items-center justify-center bg-white text-slate-600">
+        <div className="flex flex-col items-center gap-2.5">
+          <div className="h-7 w-7 rounded-full border-2 border-teal-600 border-t-transparent animate-spin" />
+          <p className="text-xs font-medium">Loading...</p>
         </div>
       </div>
     );
@@ -465,30 +465,28 @@ export default function AdminDashboard() {
   // ==================== ADMIN LOGIN GATE ====================
   if (!adminUser) {
     return (
-      <div className="min-h-[100dvh] flex flex-col justify-center items-center bg-slate-950 p-4">
-        <div className="w-full max-w-md space-y-5">
+      <div className="min-h-[100dvh] flex flex-col justify-center items-center bg-white text-slate-900 p-4">
+        <div className="w-full max-w-sm space-y-4">
           <Link
             href="/"
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-400 hover:text-white transition"
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 hover:text-slate-900 transition"
           >
-            <ArrowLeft className="h-4 w-4" />
-            Back to Pin2Meet Public Site
+            <ArrowLeft className="h-3.5 w-3.5" />
+            Back
           </Link>
 
-          <div className="rounded-3xl bg-slate-900 border border-slate-800 shadow-2xl p-6 sm:p-8 space-y-6">
-            <div className="flex items-center gap-3">
-              <BrandLogo size={46} className="drop-shadow-sm" />
+          <div className="space-y-5">
+            <div className="flex items-center gap-3 pb-4 border-b border-slate-200">
+              <BrandLogo size={36} />
               <div>
-                <h1 className="text-xl font-extrabold text-white">Pin2Meet Super Admin</h1>
-                <p className="text-xs text-slate-400 mt-0.5">
-                  Authorized administrators only. Public users do not need login.
-                </p>
+                <h1 className="text-base font-bold text-slate-900">Pin2Meet Super Admin</h1>
+                <p className="text-xs text-slate-500 mt-0.5">Authorized administrators only.</p>
               </div>
             </div>
 
-            <form onSubmit={handleAdminLogin} className="space-y-4">
+            <form onSubmit={handleAdminLogin} className="space-y-3.5">
               <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-1.5">
+                <label className="block text-xs font-medium text-slate-700 mb-1">
                   Admin Username
                 </label>
                 <input
@@ -497,30 +495,30 @@ export default function AdminDashboard() {
                   autoComplete="username"
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
-                  placeholder="Enter admin username"
-                  className="w-full rounded-xl border border-slate-700 bg-slate-950 px-4 py-3 text-base sm:text-sm text-white outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20"
+                  placeholder="Enter username"
+                  className="w-full rounded-lg border border-slate-300 bg-white [&:-webkit-autofill]:shadow-[inset_0_0_0_1000px_#ffffff] px-3 py-2.5 text-base sm:text-sm text-slate-900 placeholder:text-slate-400 outline-none focus:border-teal-600"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-1.5">
+                <label className="block text-xs font-medium text-slate-700 mb-1">
                   Password
                 </label>
                 <div className="relative">
-                  <Lock className="h-4 w-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <Lock className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
                   <input
                     type={showPass ? 'text' : 'password'}
                     required
                     autoComplete="current-password"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    placeholder="Enter admin password"
-                    className="w-full rounded-xl border border-slate-700 bg-slate-950 pl-10 pr-12 py-3 text-base sm:text-sm text-white outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20"
+                    placeholder="Enter password"
+                    className="w-full rounded-lg border border-slate-300 bg-white [&:-webkit-autofill]:shadow-[inset_0_0_0_1000px_#ffffff] pl-9 pr-10 py-2.5 text-base sm:text-sm text-slate-900 placeholder:text-slate-400 outline-none focus:border-teal-600"
                   />
                   <button
                     type="button"
                     onClick={() => setShowPass((v) => !v)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 p-1.5 text-slate-400 hover:text-white cursor-pointer"
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-700 cursor-pointer"
                     aria-label={showPass ? 'Hide password' : 'Show password'}
                   >
                     {showPass ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
@@ -529,7 +527,7 @@ export default function AdminDashboard() {
               </div>
 
               {loginError && (
-                <div className="rounded-xl border border-rose-500/40 bg-rose-500/10 px-3.5 py-2.5 text-xs font-semibold text-rose-300">
+                <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
                   {loginError}
                 </div>
               )}
@@ -537,9 +535,9 @@ export default function AdminDashboard() {
               <button
                 type="submit"
                 disabled={loggingIn}
-                className="w-full rounded-xl bg-teal-600 hover:bg-teal-500 px-4 py-3.5 text-sm font-bold text-white transition disabled:opacity-60 cursor-pointer"
+                className="w-full rounded-lg bg-teal-600 hover:bg-teal-700 px-4 py-2.5 text-sm font-semibold text-white transition disabled:opacity-60 cursor-pointer"
               >
-                {loggingIn ? 'Signing In...' : 'Sign In to Super Admin'}
+                {loggingIn ? 'Signing In...' : 'Sign In'}
               </button>
             </form>
           </div>
@@ -579,20 +577,20 @@ export default function AdminDashboard() {
 
   function renderSidebarLinks(onSelect?: () => void) {
     return (
-      <div className="flex flex-col h-full bg-slate-900 text-slate-200">
-        <div className="p-5 border-b border-slate-800 flex items-center justify-between">
+      <div className="flex flex-col h-full bg-white text-slate-700">
+        <div className="p-4 border-b border-slate-200 flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <BrandLogo size={36} />
+            <BrandLogo size={32} />
             <div>
-              <div className="text-sm font-extrabold text-white tracking-tight">Pin2Meet</div>
-              <div className="text-[11px] font-medium text-teal-400">Super Admin</div>
+              <div className="text-sm font-bold text-slate-900 tracking-tight">Pin2Meet</div>
+              <div className="text-[11px] font-medium text-teal-700">Super Admin</div>
             </div>
           </div>
           {onSelect && (
             <button
               type="button"
               onClick={onSelect}
-              className="lg:hidden p-1.5 text-slate-400 hover:text-white cursor-pointer"
+              className="lg:hidden p-1.5 text-slate-400 hover:text-slate-700 cursor-pointer"
             >
               <X className="h-5 w-5" />
             </button>
@@ -610,10 +608,10 @@ export default function AdminDashboard() {
                   setTab(item.id);
                   onSelect?.();
                 }}
-                className={`w-full flex items-center justify-between gap-2 rounded-xl px-3.5 py-2.5 text-sm font-semibold transition cursor-pointer ${
+                className={`w-full flex items-center justify-between gap-2 rounded-lg px-3 py-2 text-sm font-medium transition cursor-pointer ${
                   active
-                    ? 'bg-teal-600 text-white shadow-sm'
-                    : 'text-slate-300 hover:bg-slate-800 hover:text-white'
+                    ? 'bg-teal-50 text-teal-700 font-semibold'
+                    : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
                 }`}
               >
                 <span className="flex items-center gap-2.5">
@@ -622,12 +620,12 @@ export default function AdminDashboard() {
                 </span>
                 {typeof item.badge === 'number' && (
                   <span
-                    className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${
+                    className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
                       active
-                        ? 'bg-white/20 text-white'
+                        ? 'bg-teal-100 text-teal-800'
                         : item.id === 'bin' && item.badge > 0
-                        ? 'bg-rose-500/20 text-rose-300'
-                        : 'bg-slate-800 text-slate-300'
+                        ? 'bg-rose-50 text-rose-700'
+                        : 'bg-slate-100 text-slate-600'
                     }`}
                   >
                     {item.badge}
@@ -638,30 +636,30 @@ export default function AdminDashboard() {
           })}
         </nav>
 
-        <div className="p-4 border-t border-slate-800 space-y-2.5">
-          <div className="rounded-xl bg-slate-800/70 px-3 py-2.5 text-xs">
-            <div className="flex items-center justify-between text-slate-400">
+        <div className="p-3.5 border-t border-slate-200 space-y-2">
+          <div className="rounded-lg bg-slate-50 border border-slate-200 px-3 py-2 text-xs">
+            <div className="flex items-center justify-between text-slate-500">
               <span>Signed in as</span>
-              <span className="inline-flex items-center gap-1 text-emerald-400 font-semibold">
-                <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
+              <span className="inline-flex items-center gap-1 text-emerald-700 font-medium">
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
                 {liveConnected ? 'Live' : 'Sync'}
               </span>
             </div>
-            <div className="font-bold text-white mt-0.5 truncate">{adminUser}</div>
+            <div className="font-semibold text-slate-900 mt-0.5 truncate">{adminUser}</div>
           </div>
 
           <Link
             href="/"
-            className="w-full inline-flex items-center justify-center gap-2 rounded-xl border border-slate-700 bg-slate-800/60 px-3 py-2 text-xs font-semibold text-slate-200 hover:bg-slate-800 transition"
+            className="w-full inline-flex items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 transition"
           >
-            <Compass className="h-3.5 w-3.5 text-teal-400" />
+            <Compass className="h-3.5 w-3.5 text-teal-600" />
             Public Website
           </Link>
 
           <button
             type="button"
             onClick={handleAdminLogout}
-            className="w-full inline-flex items-center justify-center gap-2 rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs font-semibold text-rose-300 hover:bg-rose-500/20 transition cursor-pointer"
+            className="w-full inline-flex items-center justify-center gap-2 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700 hover:bg-rose-100 transition cursor-pointer"
           >
             <LogOut className="h-3.5 w-3.5" />
             Logout Admin
@@ -724,7 +722,7 @@ export default function AdminDashboard() {
                 <button
                   type="button"
                   onClick={() => openInspector(g.id)}
-                  className="flex-1 rounded-xl bg-slate-900 px-3 py-2 text-xs font-bold text-white hover:bg-slate-800 cursor-pointer"
+                  className="flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-50 cursor-pointer"
                 >
                   Inspect &amp; Manage
                 </button>
@@ -799,7 +797,7 @@ export default function AdminDashboard() {
                       <button
                         type="button"
                         onClick={() => openInspector(g.id)}
-                        className="rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-bold text-white hover:bg-slate-800 cursor-pointer"
+                        className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 hover:bg-slate-50 cursor-pointer"
                       >
                         Inspect
                       </button>
@@ -952,9 +950,9 @@ export default function AdminDashboard() {
   }
 
   return (
-    <div className="min-h-[100dvh] flex bg-slate-100">
+    <div className="min-h-[100dvh] flex bg-slate-50">
       {/* Desktop Left Sidebar */}
-      <aside className="hidden lg:block w-64 shrink-0 border-r border-slate-800 sticky top-0 h-[100dvh]">
+      <aside className="hidden lg:block w-64 shrink-0 border-r border-slate-200 bg-white sticky top-0 h-[100dvh]">
         {renderSidebarLinks()}
       </aside>
 
@@ -962,10 +960,10 @@ export default function AdminDashboard() {
       {mobileNavOpen && (
         <div className="fixed inset-0 z-50 lg:hidden flex">
           <div
-            className="fixed inset-0 bg-slate-950/60 backdrop-blur-[1px]"
+            className="fixed inset-0 bg-slate-900/20 backdrop-blur-[1px]"
             onClick={() => setMobileNavOpen(false)}
           />
-          <aside className="relative w-72 max-w-[85vw] h-full z-10 shadow-2xl">
+          <aside className="relative w-72 max-w-[85vw] h-full z-10 border-r border-slate-200 bg-white">
             {renderSidebarLinks(() => setMobileNavOpen(false))}
           </aside>
         </div>
@@ -1257,7 +1255,7 @@ export default function AdminDashboard() {
 
                 <a
                   href="/api/admin/export"
-                  className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 py-3 text-xs font-bold text-white hover:bg-slate-800 transition"
+                  className="w-full inline-flex items-center justify-center gap-2 rounded-lg bg-teal-600 px-4 py-2.5 text-xs font-semibold text-white hover:bg-teal-700 transition"
                 >
                   <Download className="h-4 w-4" />
                   Download Full JSON Export (Active + Bin + Logs)
@@ -1323,13 +1321,13 @@ export default function AdminDashboard() {
       {inspectId && (
         <div className="fixed inset-0 z-50 flex justify-end">
           <div
-            className="fixed inset-0 bg-slate-950/60 backdrop-blur-[1px]"
+            className="fixed inset-0 bg-slate-900/20 backdrop-blur-[1px]"
             onClick={() => {
               setInspectId(null);
               setInspectData(null);
             }}
           />
-          <div className="relative z-10 w-full max-w-2xl bg-white h-full shadow-2xl flex flex-col overflow-hidden">
+          <div className="relative z-10 w-full max-w-2xl bg-white h-full border-l border-slate-200 flex flex-col overflow-hidden">
             <div className="p-4 sm:p-5 border-b border-slate-200 flex items-center justify-between bg-slate-50">
               <div className="min-w-0">
                 <div className="flex items-center gap-2 flex-wrap">
@@ -1537,8 +1535,8 @@ export default function AdminDashboard() {
 
       {/* Confirmation Modal */}
       {confirmAction && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-[1px]">
-          <div className="w-full max-w-md rounded-2xl bg-white border border-slate-200 shadow-2xl p-6 space-y-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/20 p-4 backdrop-blur-[1px]">
+          <div className="w-full max-w-md rounded-xl bg-white border border-slate-200 p-5 space-y-4">
             <div className="flex items-start gap-3">
               <div
                 className={`h-10 w-10 rounded-xl flex items-center justify-center shrink-0 ${

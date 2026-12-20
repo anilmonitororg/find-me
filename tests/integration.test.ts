@@ -713,5 +713,11 @@ describe('Pin2Meet End-to-End Integration (Next.js + MongoDB + Socket.IO)', () =
     assert.ok(privacyHtml.includes('<footer class="hidden md:block'));
     assert.equal(privacyHtml.includes('Super Admin'), false);
     assert.equal(privacyHtml.includes('MongoDB'), false);
+
+    const adminRes = await fetch(`${baseUrl}/admin`);
+    assert.equal(adminRes.status, 200);
+    const adminHtml = await adminRes.text();
+    assert.ok(adminHtml.includes('bg-white'));
+    assert.equal(adminHtml.includes('bg-slate-950'), false);
   });
 });
