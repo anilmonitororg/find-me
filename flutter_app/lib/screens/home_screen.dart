@@ -346,7 +346,7 @@ class _HomeScreenState extends State<HomeScreen> {
       floatingLabelAlignment: FloatingLabelAlignment.start,
       prefixIcon: icon != null ? Icon(icon, size: 19, color: const Color(0xFF64748B)) : null,
       prefixIconConstraints: const BoxConstraints(minWidth: 42, minHeight: 42),
-      suffixIcon: suffix,
+      suffixIcon: suffix != null ? ExcludeFocus(child: suffix) : null,
       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 15),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(10),
@@ -368,11 +368,9 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
-      child: Scaffold(
-        backgroundColor: Colors.white,
-        appBar: AppBar(
+    return Scaffold(
+      backgroundColor: Colors.white,
+      appBar: AppBar(
           backgroundColor: Colors.white,
           surfaceTintColor: Colors.white,
           elevation: 0,
@@ -477,38 +475,40 @@ class _HomeScreenState extends State<HomeScreen> {
                   alignment: Alignment.topCenter,
                   child: SingleChildScrollView(
                     physics: const BouncingScrollPhysics(),
-                    keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+                    keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.manual,
                     padding: const EdgeInsets.fromLTRB(18, 18, 18, 28),
-                    child: SizedBox(
-                      width: double.infinity,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          if (widget.bannerNotice != null) ...[
-                            Container(
-                              padding: const EdgeInsets.all(12),
-                              margin: const EdgeInsets.only(bottom: 14),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFFFEFCE8),
-                                borderRadius: BorderRadius.circular(10),
-                                border: Border.all(color: const Color(0xFFFDE047)),
-                              ),
-                              child: Text(
-                                widget.bannerNotice!,
-                                style: const TextStyle(
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w600,
-                                  color: Color(0xFF854D0E),
+                    child: FocusTraversalGroup(
+                      child: SizedBox(
+                        width: double.infinity,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            if (widget.bannerNotice != null) ...[
+                              Container(
+                                padding: const EdgeInsets.all(12),
+                                margin: const EdgeInsets.only(bottom: 14),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFFFEFCE8),
+                                  borderRadius: BorderRadius.circular(10),
+                                  border: Border.all(color: const Color(0xFFFDE047)),
+                                ),
+                                child: Text(
+                                  widget.bannerNotice!,
+                                  style: const TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w600,
+                                    color: Color(0xFF854D0E),
+                                  ),
                                 ),
                               ),
-                            ),
+                            ],
+                            _tabIndex == 0 ? _buildOpenTab() : _buildCreateTab(),
+                            const SizedBox(height: 20),
+                            const Divider(height: 1, color: Color(0xFFE2E8F0)),
+                            const SizedBox(height: 10),
+                            ExcludeFocus(child: _buildFooterLinksCard()),
                           ],
-                          _tabIndex == 0 ? _buildOpenTab() : _buildCreateTab(),
-                          const SizedBox(height: 20),
-                          const Divider(height: 1, color: Color(0xFFE2E8F0)),
-                          const SizedBox(height: 10),
-                          _buildFooterLinksCard(),
-                        ],
+                        ),
                       ),
                     ),
                   ),
@@ -517,7 +517,6 @@ class _HomeScreenState extends State<HomeScreen> {
             ],
           ),
         ),
-      ),
     );
   }
 
@@ -824,7 +823,9 @@ class _HomeScreenState extends State<HomeScreen> {
                         key: Key('member_pin_$index'),
                         controller: row.pin,
                         keyboardType: TextInputType.number,
-                        textInputAction: TextInputAction.next,
+                        textInputAction: index == _memberRows.length - 1
+                            ? TextInputAction.done
+                            : TextInputAction.next,
                         maxLength: 4,
                         inputFormatters: _pinFormatters,
                         scrollPadding: const EdgeInsets.only(bottom: 110),
@@ -837,21 +838,23 @@ class _HomeScreenState extends State<HomeScreen> {
                   ],
                 ),
               ),
-              IconButton(
-                tooltip: 'Remove',
-                onPressed: () {
-                  setState(() {
-                    if (_memberRows.length <= 1) {
-                      row.name.clear();
-                      row.phone.clear();
-                      row.pin.clear();
-                    } else {
-                      final removed = _memberRows.removeAt(index);
-                      removed.dispose();
-                    }
-                  });
-                },
-                icon: const Icon(Icons.delete_outline, color: Color(0xFF94A3B8)),
+              ExcludeFocus(
+                child: IconButton(
+                  tooltip: 'Remove',
+                  onPressed: () {
+                    setState(() {
+                      if (_memberRows.length <= 1) {
+                        row.name.clear();
+                        row.phone.clear();
+                        row.pin.clear();
+                      } else {
+                        final removed = _memberRows.removeAt(index);
+                        removed.dispose();
+                      }
+                    });
+                  },
+                  icon: const Icon(Icons.delete_outline, color: Color(0xFF94A3B8)),
+                ),
               ),
             ],
           ),
@@ -893,39 +896,41 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ),
         const SizedBox(height: 12),
-        InkWell(
-          borderRadius: BorderRadius.circular(10),
-          onTap: () => setState(() {
-            _individualPins = !_individualPins;
-            _createError = null;
-          }),
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-            decoration: BoxDecoration(
-              color: const Color(0xFFFAFAFA),
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: const Color(0xFFE2E8F0)),
-            ),
-            child: Row(
-              children: [
-                Checkbox(
-                  key: const Key('individual_pins_checkbox'),
-                  value: _individualPins,
-                  materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  visualDensity: VisualDensity.compact,
-                  onChanged: (val) => setState(() {
-                    _individualPins = val ?? false;
-                    _createError = null;
-                  }),
-                ),
-                const SizedBox(width: 6),
-                const Expanded(
-                  child: Text(
-                    'Set different 4-digit PIN for each person',
-                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+        ExcludeFocus(
+          child: InkWell(
+            borderRadius: BorderRadius.circular(10),
+            onTap: () => setState(() {
+              _individualPins = !_individualPins;
+              _createError = null;
+            }),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+              decoration: BoxDecoration(
+                color: const Color(0xFFFAFAFA),
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: const Color(0xFFE2E8F0)),
+              ),
+              child: Row(
+                children: [
+                  Checkbox(
+                    key: const Key('individual_pins_checkbox'),
+                    value: _individualPins,
+                    materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    visualDensity: VisualDensity.compact,
+                    onChanged: (val) => setState(() {
+                      _individualPins = val ?? false;
+                      _createError = null;
+                    }),
                   ),
-                ),
-              ],
+                  const SizedBox(width: 6),
+                  const Expanded(
+                    child: Text(
+                      'Set different 4-digit PIN for each person',
+                      style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
@@ -996,11 +1001,13 @@ class _HomeScreenState extends State<HomeScreen> {
               'People List ($totalCapacityUsed/${HomeScreen.maxGroupPeople})',
               style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800),
             ),
-            TextButton.icon(
-              key: const Key('add_person_btn'),
-              onPressed: canAddMore ? _addPersonRow : null,
-              icon: const Icon(Icons.add, size: 18),
-              label: const Text('Add Person'),
+            ExcludeFocus(
+              child: TextButton.icon(
+                key: const Key('add_person_btn'),
+                onPressed: canAddMore ? _addPersonRow : null,
+                icon: const Icon(Icons.add, size: 18),
+                label: const Text('Add Person'),
+              ),
             ),
           ],
         ),
@@ -1016,6 +1023,7 @@ class _HomeScreenState extends State<HomeScreen> {
               thumbVisibility: true,
               child: ListView.builder(
                 physics: const BouncingScrollPhysics(),
+                keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.manual,
                 itemCount: _memberRows.length,
                 itemBuilder: (ctx, index) => _buildMemberRowCard(index),
               ),

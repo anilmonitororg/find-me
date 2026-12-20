@@ -497,4 +497,46 @@ void main() {
       expect(find.text('Custom PIN Team'), findsOneWidget);
     },
   );
+
+  testWidgets(
+    'Scrolling down and pressing Next between inputs keeps focus inside text fields cleanly',
+    (WidgetTester tester) async {
+      final api = FindMeApiService(
+        baseUrl: 'http://localhost:3000',
+        client: MockClient((_) async => http.Response('{}', 404)),
+      );
+
+      await tester.pumpWidget(
+        FindMeApp(apiService: api, skipBootRestore: true, enableRealtime: false),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Create'));
+      await tester.pumpAndSettle();
+
+      // Focus Creator Name
+      await tester.tap(find.byKey(const Key('creator_name_field')));
+      await tester.pumpAndSettle();
+      expect(FocusManager.instance.primaryFocus, isNotNull);
+      final initialFocus = FocusManager.instance.primaryFocus;
+
+      // Drag/scroll down on the form while typing — focus must NOT drop!
+      await tester.drag(find.byType(SingleChildScrollView).first, const Offset(0, -180));
+      await tester.pumpAndSettle();
+      expect(FocusManager.instance.primaryFocus, same(initialFocus));
+
+      // Next action jumps cleanly from Creator Name -> Creator Phone -> Person #2 Name -> Person #2 Phone -> PIN
+      for (var i = 0; i < 4; i++) {
+        final prev = FocusManager.instance.primaryFocus;
+        await tester.testTextInput.receiveAction(TextInputAction.next);
+        await tester.pumpAndSettle();
+        final next = FocusManager.instance.primaryFocus;
+        expect(next, isNotNull);
+        expect(next, isNot(same(prev)));
+        final focusWidget = next?.context?.widget;
+        expect(focusWidget, isA<Focus>());
+        expect((focusWidget as Focus).debugLabel, 'EditableText');
+      }
+    },
+  );
 }
